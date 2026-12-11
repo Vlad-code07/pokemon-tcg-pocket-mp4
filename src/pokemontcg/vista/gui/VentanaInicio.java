@@ -6,9 +6,9 @@ import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.combate.Mazo;
 import pokemontcg.modelo.datos.CatalogoMazos;
 import pokemontcg.controlador.ControladorJuego;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 import java.awt.*;
-
 
 public class VentanaInicio extends JFrame {
 
@@ -40,14 +40,12 @@ public class VentanaInicio extends JFrame {
         JPanel panelPrincipal = new JPanel();
         panelPrincipal.setLayout(new BorderLayout(10, 10));
         panelPrincipal.setBorder(
-            BorderFactory.createEmptyBorder(20, 25, 20, 25)
-        );
+                BorderFactory.createEmptyBorder(20, 25, 20, 25));
 
         // Título
         JLabel titulo = new JLabel(
-            "POKEMON TCG POCKET",
-            SwingConstants.CENTER
-        );
+                "POKEMON TCG POCKET",
+                SwingConstants.CENTER);
 
         titulo.setFont(new Font("Arial", Font.BOLD, 24));
 
@@ -64,11 +62,11 @@ public class VentanaInicio extends JFrame {
         JLabel etiquetaMazo1 = new JLabel("Mazo del jugador 1:");
 
         String[] mazosDisponibles = {
-            "Selecciona un mazo",
-            "Mazo Electrico",
-            "Mazo Fuego",
-            "Mazo Agua",
-            "Mazo Mixto"
+                "Selecciona un mazo",
+                "Mazo Electrico",
+                "Mazo Fuego",
+                "Mazo Agua",
+                "Mazo Mixto"
         };
 
         selectorMazoJugador1 = new JComboBox<>(mazosDisponibles);
@@ -123,11 +121,10 @@ public class VentanaInicio extends JFrame {
         if (nombre1.isEmpty() || nombre2.isEmpty()) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Debes escribir el nombre de los dos jugadores.",
-                "Datos incompletos",
-                JOptionPane.WARNING_MESSAGE
-            );
+                    this,
+                    "Debes escribir el nombre de los dos jugadores.",
+                    "Datos incompletos",
+                    JOptionPane.WARNING_MESSAGE);
 
             return;
         }
@@ -136,11 +133,10 @@ public class VentanaInicio extends JFrame {
         if (nombre1.equalsIgnoreCase(nombre2)) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Los jugadores deben tener nombres diferentes.",
-                "Nombres no válidos",
-                JOptionPane.WARNING_MESSAGE
-            );
+                    this,
+                    "Los jugadores deben tener nombres diferentes.",
+                    "Nombres no válidos",
+                    JOptionPane.WARNING_MESSAGE);
 
             return;
         }
@@ -150,58 +146,69 @@ public class VentanaInicio extends JFrame {
                 || mazo2.equals("Selecciona un mazo")) {
 
             JOptionPane.showMessageDialog(
-                this,
-                "Cada jugador debe seleccionar un mazo.",
-                "Mazos no seleccionados",
-                JOptionPane.WARNING_MESSAGE
-            );
+                    this,
+                    "Cada jugador debe seleccionar un mazo.",
+                    "Mazos no seleccionados",
+                    JOptionPane.WARNING_MESSAGE);
 
             return;
         }
         // Crear los mazos reales seleccionados
-        mazoJugador1 = CatalogoMazos.obtenerMazo(mazo1);
-        mazoJugador2 = CatalogoMazos.obtenerMazo(mazo2);
+        try {
+
+            mazoJugador1 = CatalogoMazos.obtenerMazo(mazo1);
+            mazoJugador2 = CatalogoMazos.obtenerMazo(mazo2);
+
+        } catch (AccionNoPermitidaException e) {
+
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al crear los mazos: " + e.getMessage(),
+                    "Error",
+                    JOptionPane.ERROR_MESSAGE);
+
+            return;
+        }
 
         // Crear los jugadores
         Jugador jugador1 = new Jugador(nombre1, mazoJugador1);
         Jugador jugador2 = new Jugador(nombre2, mazoJugador2);
 
         // Crear el tablero gráfico
-TableroJuego tablero = new TableroJuego(jugador1, jugador2);
+        TableroJuego tablero = new TableroJuego(jugador1, jugador2);
 
-// Crear la vista gráfica
-VistaGUI vista = new VistaGUI(tablero);
+        // Crear la vista gráfica
+        VistaGUI vista = new VistaGUI(tablero);
 
-// Crear el controlador con la vista gráfica
-ControladorJuego controlador = new ControladorJuego(
-        vista,
-        jugador1,
-        jugador2
-);
+        // Crear el controlador con la vista gráfica
+        ControladorJuego controlador = new ControladorJuego(
+                vista,
+                jugador1,
+                jugador2);
 
-// Mostrar el tablero
-tablero.setVisible(true);
+        // Mostrar el tablero
+        tablero.setVisible(true);
 
-// Cerrar la ventana de inicio
-dispose();
+        // Cerrar la ventana de inicio
+        dispose();
 
-// Preparar la partida
-if (controlador.prepararPartida()) {
+        // Preparar la partida
+        if (controlador.prepararPartida()) {
 
-    // Ejecutar las acciones de una en una
-    javax.swing.Timer temporizador = new javax.swing.Timer(100, e -> {
+            // Ejecutar las acciones de una en una
+            javax.swing.Timer temporizador = new javax.swing.Timer(100, e -> {
 
-        if (controlador.ejecutarSiguienteAccion()) {
-            ((javax.swing.Timer) e.getSource()).restart();
+                if (controlador.ejecutarSiguienteAccion()) {
+                    ((javax.swing.Timer) e.getSource()).restart();
+                }
+
+            });
+
+            // El temporizador se ejecuta una sola vez
+            temporizador.setRepeats(false);
+
+            temporizador.start();
         }
-
-    });
-
-    // El temporizador se ejecuta una sola vez
-    temporizador.setRepeats(false);
-
-    temporizador.start();
-}
     }
 
     // Métodos para obtener los datos de los jugadores
@@ -231,12 +238,12 @@ if (controlador.prepararPartida()) {
     }
 
     // Obtener el mazo del jugador 1
-public Mazo getMazoJugador1() {
-    return mazoJugador1;
-}
+    public Mazo getMazoJugador1() {
+        return mazoJugador1;
+    }
 
-// Obtener el mazo del jugador 2
-public Mazo getMazoJugador2() {
-    return mazoJugador2;
-}
+    // Obtener el mazo del jugador 2
+    public Mazo getMazoJugador2() {
+        return mazoJugador2;
+    }
 }

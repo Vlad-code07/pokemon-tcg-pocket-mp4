@@ -5,6 +5,7 @@ import java.util.Collections;
 import java.util.List;
 
 import pokemontcg.modelo.cartas.Carta;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class Mazo {
     private List<Carta> cartas;
@@ -19,18 +20,24 @@ public class Mazo {
         this.cartas = (cartas != null) ? cartas : new ArrayList<>();
     }
 
-    // 3. Método agregarCarta con polimorfismo (Resuelve: agregarCarta is undefined for type Mazo)
-    public void agregarCarta(Carta carta) {
-        if (carta != null) {
-            this.cartas.add(carta);
+    public void agregarCarta(Carta carta)
+            throws AccionNoPermitidaException {
+
+        if (carta == null) {
+            throw new AccionNoPermitidaException(
+                    "No se puede agregar una carta nula al mazo.");
         }
+
+        this.cartas.add(carta);
     }
 
-    public Carta robarCarta() {
-        if (!estaVacio()) {
-            return cartas.remove(0);
+    public Carta robarCarta() throws AccionNoPermitidaException {
+        if (estaVacio()) {
+            throw new AccionNoPermitidaException(
+                    "No puedes robar porque el mazo está vacío.");
         }
-        return null;
+
+        return cartas.remove(0);
     }
 
     public void barajar() {

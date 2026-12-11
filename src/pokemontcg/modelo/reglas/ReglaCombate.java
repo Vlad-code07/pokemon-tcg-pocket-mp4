@@ -9,6 +9,7 @@ import pokemontcg.modelo.cartas.Objeto;
 import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.cartas.Soporte;
 import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class ReglaCombate {
 
@@ -38,26 +39,34 @@ public class ReglaCombate {
             Pokemon defensor,
             Ataque ataque,
             Jugador rival,
-            Consumer<String> registrarEvento) {
+            Consumer<String> registrarEvento)
+            throws AccionNoPermitidaException {
 
         if (atacante == null || defensor == null || ataque == null
                 || registrarEvento == null) {
-            return;
+
+            throw new AccionNoPermitidaException(
+                    "No se puede realizar el ataque porque faltan datos.");
         }
 
         Pokemon pkAtacante = atacante.getPokemonActivo();
 
-        if (pkAtacante == null || !puedeAtacar(pkAtacante, ataque)) {
-            registrarEvento.accept(
+        if (pkAtacante == null) {
+            throw new AccionNoPermitidaException(
+                    "No tienes un Pokémon activo para atacar.");
+        }
+
+        if (!puedeAtacar(pkAtacante, ataque)) {
+            throw new AccionNoPermitidaException(
                     "No hay suficientes energías para realizar este ataque.");
-            return;
         }
 
         int danioFinal = ataque.getDanioBase();
 
         if (esDebil(pkAtacante.getTipo(), defensor.getTipo())) {
             danioFinal += 20;
-            registrarEvento.accept("¡Debilidad! Se agregan 20 puntos de daño.");
+            registrarEvento.accept(
+                    "¡Debilidad! Se agregan 20 puntos de daño.");
         }
 
         defensor.recibirDanio(danioFinal);
@@ -67,8 +76,10 @@ public class ReglaCombate {
                         + " e hizo " + danioFinal + " de daño.");
 
         if (defensor.getPuntosSalud() <= 0) {
+
             registrarEvento.accept(
-                    "¡El Pokémon " + defensor.getNombre() + " ha sido derrotado!");
+                    "¡El Pokémon " + defensor.getNombre()
+                            + " ha sido derrotado!");
 
             int puntosPremio = defensor.esEx() ? 2 : 1;
             atacante.agregarPuntosPremio(puntosPremio);
@@ -81,9 +92,11 @@ public class ReglaCombate {
 
     /**
      * Valida y ejecuta una carta de Entrenador desde la mano del jugador.
-     * Retorna null si se jugó correctamente, o un mensaje de error si incumple una regla.
+     * Retorna null si se jugó correctamente, o un mensaje de error si incumple una
+     * regla.
      */
-    public String jugarEntrenador(Jugador jugador, int indiceCarta, Pokemon objetivo) {
+    public String jugarEntrenador(Jugador jugador, int indiceCarta, Pokemon objetivo)
+            throws AccionNoPermitidaException {
         if (jugador == null || indiceCarta < 0 || indiceCarta >= jugador.getMano().getCartas().size()) {
             return "Carta inválida.";
         }
@@ -135,42 +148,57 @@ public class ReglaCombate {
     }
 
     /**
-     * Valida si el Pokémon activo puede retirarse y realiza el intercambio con el banco.
-     * Retorna null si la retirada fue exitosa, o un mensaje de error en caso contrario.
+     * Valida si el Pokémon activo puede retirarse y realiza el intercambio con el
+     * banco.
+     * Retorna null si la retirada fue exitosa, o un mensaje de error en caso
+     * contrario.
      */
-    public String retirarPokemon(Jugador jugador, int indiceBanco, Consumer<String> registrarEvento) {
+    public String retirarPokemon(
+            Jugador jugador,
+            int indiceBanco,
+            Consumer<String> registrarEvento)
+            throws AccionNoPermitidaException {
+
         if (jugador == null) {
-            return "Jugador inválido.";
+            throw new AccionNoPermitidaException(
+                    "Jugador inválido.");
         }
 
         Pokemon activo = jugador.getPokemonActivo();
+
         if (activo == null) {
-            return "No tienes un Pokémon activo para retirar.";
+            throw new AccionNoPermitidaException(
+                    "No tienes un Pokémon activo para retirar.");
         }
 
         if (jugador.getBanco().estaVacio()) {
-            return "No tienes Pokémon en el banco para reemplazar al activo.";
+            throw new AccionNoPermitidaException(
+                    "No tienes Pokémon en el banco para reemplazar al activo.");
         }
 
         int costoRetirada = calcularCostoRetirada(jugador, activo);
         int energiasDisponibles = activo.getEnergiasAdjuntas().size();
 
         if (energiasDisponibles < costoRetirada) {
-            return activo.getNombre() + " necesita " + costoRetirada
-                    + " energía(s) para retirarse, pero solo tiene " + energiasDisponibles + ".";
+            throw new AccionNoPermitidaException(
+                    activo.getNombre() + " necesita " + costoRetirada
+                            + " energía(s) para retirarse, pero solo tiene "
+                            + energiasDisponibles + ".");
         }
 
-        if (indiceBanco < 0 || indiceBanco >= jugador.getBanco().getPokemones().size()) {
-            return "Selección de banco inválida.";
+        if (indiceBanco < 0
+                || indiceBanco >= jugador.getBanco().getPokemones().size()) {
+            throw new AccionNoPermitidaException(
+                    "Selección de banco inválida.");
         }
 
-        // Descartar las energías necesarias para la retirada
         for (int i = 0; i < costoRetirada; i++) {
             String energia = activo.getEnergiasAdjuntas().get(0);
             activo.descartarEnergia(energia);
         }
 
         Pokemon nuevoActivo = jugador.getBanco().retirarPokemon(indiceBanco);
+
         jugador.getBanco().agregarPokemon(activo);
         jugador.setPokemonActivo(nuevoActivo);
 
@@ -178,7 +206,8 @@ public class ReglaCombate {
             registrarEvento.accept(
                     jugador.getNombre() + " retiró a " + activo.getNombre()
                             + " pagando " + costoRetirada + " energía(s). "
-                            + nuevoActivo.getNombre() + " es ahora su Pokémon activo.");
+                            + nuevoActivo.getNombre()
+                            + " es ahora su Pokémon activo.");
         }
 
         return null;

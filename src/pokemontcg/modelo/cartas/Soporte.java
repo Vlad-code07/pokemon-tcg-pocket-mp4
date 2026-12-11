@@ -1,6 +1,7 @@
 package pokemontcg.modelo.cartas;
 
 import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class Soporte extends Entrenador {
 
@@ -9,10 +10,12 @@ public class Soporte extends Entrenador {
     }
 
     @Override
-    public void activarEfecto(Jugador jugador, Pokemon objetivo) {
+    public void activarEfecto(Jugador jugador, Pokemon objetivo)
+            throws AccionNoPermitidaException {
 
         if (jugador == null) {
-            return;
+            throw new AccionNoPermitidaException(
+                    "No se puede activar el efecto del soporte porque el jugador no existe.");
         }
 
         switch (getNombre()) {

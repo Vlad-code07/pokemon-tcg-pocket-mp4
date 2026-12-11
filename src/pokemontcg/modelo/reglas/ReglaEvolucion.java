@@ -5,6 +5,8 @@ import java.util.List;
 import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.cartas.PokemonEvolucion;
 import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
+import pokemontcg.modelo.excepciones.CartaNoEncontradaException;
 
 public class ReglaEvolucion {
 
@@ -36,17 +38,30 @@ public class ReglaEvolucion {
         return null;
     }
 
-    public String evolucionarPokemon(Jugador jugador, Pokemon pokemonObjetivo, PokemonEvolucion carta, int turno) {
+    public String evolucionarPokemon(
+            Jugador jugador,
+            Pokemon pokemonObjetivo,
+            PokemonEvolucion carta,
+            int turno)
+            throws AccionNoPermitidaException, CartaNoEncontradaException {
+
+        if (jugador == null || pokemonObjetivo == null || carta == null) {
+            throw new AccionNoPermitidaException(
+                    "No se puede realizar la evolución porque faltan datos.");
+        }
 
         int indiceMano = jugador.getMano().getCartas().indexOf(carta);
 
         if (indiceMano == -1) {
-            return "Esa carta no está en tu mano";
+            throw new CartaNoEncontradaException(
+                    "La carta de evolución no está en tu mano.");
         }
 
-        String error = validarEvolucion(jugador, pokemonObjetivo, carta, turno);
+        String error = validarEvolucion(
+                jugador, pokemonObjetivo, carta, turno);
+
         if (error != null) {
-            return error;
+            throw new AccionNoPermitidaException(error);
         }
 
         carta.heredarEstado(pokemonObjetivo);
@@ -64,4 +79,5 @@ public class ReglaEvolucion {
 
         return null;
     }
+
 }

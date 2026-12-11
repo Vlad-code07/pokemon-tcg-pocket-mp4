@@ -6,21 +6,39 @@ import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.combate.Mazo;
 import java.util.List;
 
+import pokemontcg.modelo.excepciones.MazoInvalidoException;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
+
 public class ValidacionMazo {
 
-    public static boolean validarMazo(Mazo mazo) {
+    public static boolean validarMazo(Mazo mazo)
+            throws MazoInvalidoException {
+
+        if (mazo == null) {
+            throw new MazoInvalidoException(
+                    "El mazo no existe.");
+        }
+
         if (mazo.getCartas().size() != 20) {
-            return false;
+            throw new MazoInvalidoException(
+                    "El mazo debe contener exactamente 20 cartas.");
         }
 
         int contieneBasico = 0;
         List<Carta> listaCartas = mazo.getCartas();
 
         for (int i = 0; i < listaCartas.size(); i++) {
+
             Carta cartaActual = listaCartas.get(i);
+
+            if (cartaActual == null) {
+                throw new MazoInvalidoException(
+                        "El mazo contiene una carta inválida.");
+            }
 
             if (cartaActual instanceof Pokemon) {
                 Pokemon p = (Pokemon) cartaActual;
+
                 if (p.esBasico()) {
                     contieneBasico++;
                 }
@@ -30,46 +48,70 @@ public class ValidacionMazo {
             int repeticiones = 0;
 
             for (int j = 0; j < listaCartas.size(); j++) {
-                if (listaCartas.get(j).getNombre().equals(nombreActual)) {
+
+                if (listaCartas.get(j) != null
+                        && listaCartas.get(j).getNombre()
+                                .equals(nombreActual)) {
                     repeticiones++;
                 }
             }
 
             if (repeticiones > 2) {
-                return false;
+                throw new MazoInvalidoException(
+                        "El mazo tiene más de dos copias de una misma carta.");
             }
         }
 
-        return contieneBasico >= 6;
+        if (contieneBasico < 6) {
+            throw new MazoInvalidoException(
+                    "El mazo debe contener al menos 6 Pokémon básicos.");
+        }
+
+        return true;
     }
 
-    public static void repartirManoInicial(Jugador jugador) {
-        if (jugador == null || jugador.getMazo() == null) {
-            return;
+    public static void repartirManoInicial(Jugador jugador)
+            throws AccionNoPermitidaException {
+
+        if (jugador == null || jugador.getMazo() == null
+                || jugador.getMano() == null) {
+
+            throw new AccionNoPermitidaException(
+                    "No se puede repartir la mano inicial porque faltan datos del jugador.");
         }
 
         boolean tieneBasicoValido = false;
 
         while (!tieneBasicoValido) {
-            // 1. Devolver mano al mazo si no hay un básico seleccionable
+
+            // Devolver las cartas de la mano al mazo
             while (!jugador.getMano().getCartas().isEmpty()) {
                 Carta cartaDevuelta = jugador.getMano().getCartas().remove(0);
+
                 jugador.getMazo().agregarCarta(cartaDevuelta);
             }
 
-            // 2. Mezclar y robar 5 cartas
-            jugador.getMazo().barajar();
-            for (int i = 0; i < 5; i++) {
-                if (!jugador.getMazo().estaVacio()) {
-                    jugador.getMano().agregarCarta(jugador.getMazo().robarCarta());
-                }
+            // Comprobar que el mazo tenga suficientes cartas
+            if (jugador.getMazo().getCartas().size() < 5) {
+                throw new AccionNoPermitidaException(
+                        "No hay suficientes cartas para repartir la mano inicial.");
             }
 
-            // 3. Garantizar al menos 1 Pokémon básico
+            // Mezclar y robar cinco cartas
+            jugador.getMazo().barajar();
+
+            for (int i = 0; i < 5; i++) {
+                jugador.getMano().agregarCarta(
+                        jugador.getMazo().robarCarta());
+            }
+
+            // Comprobar que exista al menos un Pokémon básico
             for (Carta carta : jugador.getMano().getCartas()) {
+
                 if (carta instanceof Pokemon) {
-                    Pokemon p = (Pokemon) carta;
-                    if (p.esBasico()) {
+                    Pokemon pokemon = (Pokemon) carta;
+
+                    if (pokemon.esBasico()) {
                         tieneBasicoValido = true;
                         break;
                     }
@@ -77,4 +119,5 @@ public class ValidacionMazo {
             }
         }
     }
+
 }

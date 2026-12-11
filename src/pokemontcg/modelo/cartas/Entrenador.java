@@ -1,6 +1,7 @@
 package pokemontcg.modelo.cartas;
 
 import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public abstract class Entrenador extends Carta implements Activable {
 
@@ -9,5 +10,6 @@ public abstract class Entrenador extends Carta implements Activable {
     }
 
     @Override
-    public abstract void activarEfecto(Jugador jugador, Pokemon objetivo);
+    public abstract void activarEfecto(Jugador jugador, Pokemon objetivo)
+            throws AccionNoPermitidaException;
 }
