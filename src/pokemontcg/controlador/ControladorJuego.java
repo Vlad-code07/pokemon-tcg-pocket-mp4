@@ -1,19 +1,22 @@
 package pokemontcg.controlador;
 
-import pokemontcg.modelo.combate.Jugador;
-import pokemontcg.vista.VistaJuego;
 import java.util.ArrayList;
 import java.util.List;
 
 import pokemontcg.modelo.cartas.Ataque;
 import pokemontcg.modelo.cartas.Carta;
+import pokemontcg.modelo.cartas.Entrenador;
 import pokemontcg.modelo.cartas.Pokemon;
-import pokemontcg.modelo.reglas.ValidacionMazo;
+import pokemontcg.modelo.cartas.PokemonEvolucion;
+import pokemontcg.modelo.cartas.Soporte;
+import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
+import pokemontcg.modelo.excepciones.CartaNoEncontradaException;
+import pokemontcg.modelo.excepciones.MazoInvalidoException;
 import pokemontcg.modelo.reglas.ReglaCombate;
 import pokemontcg.modelo.reglas.ReglaEvolucion;
-import pokemontcg.modelo.cartas.PokemonEvolucion;
-import pokemontcg.modelo.cartas.Entrenador;
-import pokemontcg.modelo.cartas.Soporte;
+import pokemontcg.modelo.reglas.ValidacionMazo;
+import pokemontcg.vista.VistaJuego;
 
 public class ControladorJuego {
 
@@ -33,38 +36,52 @@ public class ControladorJuego {
 
     public boolean iniciarPartida() {
 
-        if (!ValidacionMazo.validarMazo(jugadorActual.getMazo())
-                || !ValidacionMazo.validarMazo(rival.getMazo())) {
+        try {
+            // Validar los mazos de ambos jugadores
+            ValidacionMazo.validarMazo(jugadorActual.getMazo());
+            ValidacionMazo.validarMazo(rival.getMazo());
 
-            vista.mostrarError("Uno de los mazos no cumple las reglas del juego.");
+            // Mezclar los mazos
+            jugadorActual.getMazo().barajar();
+            rival.getMazo().barajar();
+
+            // Repartir las manos iniciales
+            ValidacionMazo.repartirManoInicial(jugadorActual);
+            ValidacionMazo.repartirManoInicial(rival);
+
+            // Elegir los Pokémon activos
+            if (!elegirPokemonActivo(jugadorActual)) {
+                return false;
+            }
+
+            if (!elegirPokemonActivo(rival)) {
+                return false;
+            }
+
+            // Agregar energía inicial
+            jugadorActual.agregarEnergiaZona();
+            rival.agregarEnergiaZona();
+
+            // El jugador inicial roba una carta
+            jugadorActual.robarCarta();
+
+            vista.mostrarMensaje(
+                    jugadorActual.getNombre()
+                            + " robó una carta al comenzar su turno.");
+
+            vista.mostrarEstadoCampo(
+                    jugadorActual, rival, numeroTurno);
+
+            return true;
+
+        } catch (MazoInvalidoException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
             return false;
         }
-
-        jugadorActual.getMazo().barajar();
-        rival.getMazo().barajar();
-
-        ValidacionMazo.repartirManoInicial(jugadorActual);
-        ValidacionMazo.repartirManoInicial(rival);
-
-        if (!elegirPokemonActivo(jugadorActual)) {
-            return false;
-        }
-
-        if (!elegirPokemonActivo(rival)) {
-            return false;
-        }
-
-        jugadorActual.agregarEnergiaZona();
-        rival.agregarEnergiaZona();
-
-        jugadorActual.robarCarta();
-
-        vista.mostrarMensaje(
-                jugadorActual.getNombre() + " robó una carta al comenzar su turno.");
-
-        vista.mostrarEstadoCampo(jugadorActual, rival, numeroTurno);
-
-        return true;
     }
 
     private boolean elegirPokemonActivo(Jugador jugador) {
@@ -105,7 +122,12 @@ public class ControladorJuego {
         // Retirar el Pokémon de la mano.
         for (int i = 0; i < cartas.size(); i++) {
             if (cartas.get(i) == elegido) {
-                jugador.getMano().removerCarta(i);
+                try {
+                    jugador.getMano().removerCarta(i);
+                } catch (AccionNoPermitidaException e) {
+                    vista.mostrarError(e.getMessage());
+                    return false;
+                }
                 break;
             }
         }
@@ -155,7 +177,12 @@ public class ControladorJuego {
                 .agregarDesdeMano(pokemon, numeroTurno);
 
         if (agregado) {
-            jugadorActual.getMano().removerCarta(indice);
+            try {
+                jugadorActual.getMano().removerCarta(indice);
+            } catch (AccionNoPermitidaException e) {
+                vista.mostrarError(e.getMessage());
+                return;
+            }
 
             vista.mostrarMensaje(
                     jugadorActual.getNombre() + " colocó a "
@@ -238,12 +265,18 @@ public class ControladorJuego {
             return;
         }
 
-        reglas.atacar(
-                jugadorActual,
-                objetivo,
-                ataqueElegido,
-                rival,
-                vista::mostrarMensaje);
+        try {
+            reglas.atacar(
+                    jugadorActual,
+                    objetivo,
+                    ataqueElegido,
+                    rival,
+                    vista::mostrarMensaje);
+
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+            return;
+        }
 
         if (objetivo.estaDebilitado()) {
 
@@ -314,8 +347,20 @@ public class ControladorJuego {
 
         ReglaEvolucion reglas = new ReglaEvolucion();
 
-        String error = reglas.evolucionarPokemon(
-                jugadorActual, objetivo, cartaElegida, numeroTurno);
+        String error;
+
+        try {
+            error = reglas.evolucionarPokemon(
+                    jugadorActual, objetivo, cartaElegida, numeroTurno);
+
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+            return;
+
+        } catch (CartaNoEncontradaException e) {
+            vista.mostrarError(e.getMessage());
+            return;
+        }
 
         if (error != null) {
             vista.mostrarError(error);
@@ -389,14 +434,20 @@ public class ControladorJuego {
 
         ReglaCombate reglas = new ReglaCombate();
 
-        String error = reglas.jugarEntrenador(
-                jugadorActual, indice, objetivo);
+        String error;
+
+        try {
+            error = reglas.jugarEntrenador(
+                    jugadorActual, indice, objetivo);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+            return;
+        }
 
         if (error != null) {
             vista.mostrarError(error);
             return;
         }
-
         vista.mostrarMensaje(
                 jugadorActual.getNombre() + " utilizó " + entrenador.getNombre());
 
@@ -421,56 +472,57 @@ public class ControladorJuego {
 
         ReglaCombate reglas = new ReglaCombate();
 
-        String error = reglas.retirarPokemon(
-                jugadorActual, indice, vista::mostrarMensaje);
+        try {
+            reglas.retirarPokemon(
+                    jugadorActual, indice, vista::mostrarMensaje);
 
-        if (error != null) {
-            vista.mostrarError(error);
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
             return;
         }
     }
 
     private void ejecutarAccion() {
 
-    int accion = vista.pedirAccion(jugadorActual);
+        int accion = vista.pedirAccion(jugadorActual);
 
-    switch (accion) {
+        switch (accion) {
 
-        case 1:
-            adjuntarEnergia();
-            break;
+            case 1:
+                adjuntarEnergia();
+                break;
 
-        case 2:
-            jugarEntrenador();
-            break;
+            case 2:
+                jugarEntrenador();
+                break;
 
-        case 3:
-            colocarPokemonEnBanco();
-            break;
+            case 3:
+                colocarPokemonEnBanco();
+                break;
 
-        case 4:
-            retirarPokemon();
-            break;
+            case 4:
+                retirarPokemon();
+                break;
 
-        case 5:
-            realizarAtaque();
-            break;
+            case 5:
+                realizarAtaque();
+                break;
 
-        case 6:
-            evolucionarPokemon();
-            break;
+            case 6:
+                evolucionarPokemon();
+                break;
 
-        case 7:
-            cambiarTurno();
-            break;
+            case 7:
+                cambiarTurno();
+                break;
 
-        default:
-            vista.mostrarError("Selecciona una acción válida.");
-            break;
+            default:
+                vista.mostrarError("Selecciona una acción válida.");
+                break;
+        }
+
+        vista.mostrarEstadoCampo(jugadorActual, rival, numeroTurno);
     }
-
-    vista.mostrarEstadoCampo(jugadorActual, rival, numeroTurno);
-}
 
     private void cambiarTurno() {
 
@@ -482,47 +534,53 @@ public class ControladorJuego {
         numeroTurno++;
 
         jugadorActual.iniciarNuevoTurno();
-        jugadorActual.robarCarta();
+
+        try {
+            jugadorActual.robarCarta();
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+            return;
+        }
 
         vista.notificarCambioTurno(jugadorActual);
     }
 
     public boolean prepararPartida() {
-    return iniciarPartida();
-}
-
-public boolean ejecutarSiguienteAccion() {
-
-    if (!juegoActivo) {
-        return false;
+        return iniciarPartida();
     }
 
-    if (jugadorActual.getMazo().estaVacio()) {
+    public boolean ejecutarSiguienteAccion() {
 
-        vista.mostrarMensaje(
-                jugadorActual.getNombre()
-                        + " no tiene cartas para robar.");
+        if (!juegoActivo) {
+            return false;
+        }
 
-        vista.anunciarGanador(
-                rival,
-                "El rival se quedó sin cartas en su mazo.");
+        if (jugadorActual.getMazo().estaVacio()) {
 
-        juegoActivo = false;
-        return false;
+            vista.mostrarMensaje(
+                    jugadorActual.getNombre()
+                            + " no tiene cartas para robar.");
+
+            vista.anunciarGanador(
+                    rival,
+                    "El rival se quedó sin cartas en su mazo.");
+
+            juegoActivo = false;
+            return false;
+        }
+
+        ejecutarAccion();
+        return juegoActivo;
     }
 
-    ejecutarAccion();
-    return juegoActivo;
-}
+    public void jugar() {
 
-public void jugar() {
+        if (!prepararPartida()) {
+            return;
+        }
 
-    if (!prepararPartida()) {
-        return;
+        while (juegoActivo) {
+            ejecutarSiguienteAccion();
+        }
     }
-
-    while (juegoActivo) {
-        ejecutarSiguienteAccion();
-    }
-}
 }

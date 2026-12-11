@@ -3,6 +3,7 @@ package pokemontcg.modelo.combate;
 import pokemontcg.modelo.cartas.Carta;
 import pokemontcg.modelo.cartas.Objeto;
 import pokemontcg.modelo.cartas.Pokemon;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class Jugador {
     private String nombre;
@@ -66,13 +67,17 @@ public class Jugador {
         this.turboVelocidadUsada = turboVelocidadUsada;
     }
 
-    public Carta robarCarta() {
-        if (!mazo.estaVacio()) {
-            Carta cartaRobada = mazo.robarCarta();
-            mano.agregarCarta(cartaRobada);
-            return cartaRobada;
+    public Carta robarCarta() throws AccionNoPermitidaException {
+
+        if (mazo == null) {
+            throw new AccionNoPermitidaException(
+                    "El jugador no tiene un mazo disponible.");
         }
-        return null;
+
+        Carta cartaRobada = mazo.robarCarta();
+        mano.agregarCarta(cartaRobada);
+
+        return cartaRobada;
     }
 
     public String getNombre() {

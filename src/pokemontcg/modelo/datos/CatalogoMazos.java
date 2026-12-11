@@ -12,11 +12,14 @@ import pokemontcg.modelo.cartas.PokemonFase1;
 import pokemontcg.modelo.cartas.PokemonFase2;
 import pokemontcg.modelo.cartas.Soporte;
 import pokemontcg.modelo.combate.Mazo;
+import pokemontcg.modelo.cartas.Carta;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class CatalogoMazos {
 
     // Crear el mazo electrico
-    public static Mazo crearMazoElectrico() {
+    public static Mazo crearMazoElectrico()
+            throws AccionNoPermitidaException {
 
         Mazo mazo = new Mazo();
 
@@ -34,7 +37,8 @@ public class CatalogoMazos {
     }
 
     // Crear el mazo de fuego
-    public static Mazo crearMazoFuego() {
+    public static Mazo crearMazoFuego()
+            throws AccionNoPermitidaException {
 
         Mazo mazo = new Mazo();
 
@@ -53,7 +57,8 @@ public class CatalogoMazos {
     }
 
     // Crear el mazo de agua
-    public static Mazo crearMazoAgua() {
+    public static Mazo crearMazoAgua()
+            throws AccionNoPermitidaException {
 
         Mazo mazo = new Mazo();
 
@@ -73,7 +78,8 @@ public class CatalogoMazos {
     }
 
     // Crear el mazo mixto
-    public static Mazo crearMazoMixto() {
+    public static Mazo crearMazoMixto()
+            throws AccionNoPermitidaException {
 
         Mazo mazo = new Mazo();
 
@@ -94,10 +100,10 @@ public class CatalogoMazos {
     }
 
     // Agregar dos copias independientes de cada Pokemon seleccionado
-    private static void agregarPokemon(Mazo mazo, String nombre) {
+    private static void agregarPokemon(Mazo mazo, String nombre)
+            throws AccionNoPermitidaException {
 
-        List<Pokemon> pokemonDisponibles =
-                CatalogoPokemon.obtenerPokemon();
+        List<Pokemon> pokemonDisponibles = CatalogoPokemon.obtenerPokemon();
 
         for (Pokemon pokemon : pokemonDisponibles) {
 
@@ -111,8 +117,7 @@ public class CatalogoMazos {
                             pokemon.getPuntosSaludMaximos(),
                             pokemon.getCostoRetirada(),
                             pokemon.getDebilidad(),
-                            pokemon.esEx()
-                    );
+                            pokemon.esEx());
 
                     for (Ataque ataque : pokemon.getAtaques()) {
 
@@ -120,13 +125,12 @@ public class CatalogoMazos {
                                 ataque.getNombre(),
                                 ataque.getTipoEnergia(),
                                 ataque.getCostoEnergia(),
-                                ataque.getDanioBase()
-                        );
+                                ataque.getDanioBase());
 
                         nuevoPokemon.agregarAtaque(nuevoAtaque);
                     }
 
-                    mazo.agregarCarta(nuevoPokemon);
+                    agregarCartaAlMazo(mazo, nuevoPokemon);
                 }
 
                 break;
@@ -135,10 +139,10 @@ public class CatalogoMazos {
     }
 
     // Agregar cartas de evolución al mazo
-    private static void agregarEvolucion(Mazo mazo, String nombre) {
+    private static void agregarEvolucion(Mazo mazo, String nombre)
+            throws AccionNoPermitidaException {
 
-        List<PokemonEvolucion> evoluciones =
-                CatalogoEvolucion.obtenerEvoluciones();
+        List<PokemonEvolucion> evoluciones = CatalogoEvolucion.obtenerEvoluciones();
 
         for (PokemonEvolucion evolucion : evoluciones) {
 
@@ -154,8 +158,7 @@ public class CatalogoMazos {
                             evolucion.getCostoRetirada(),
                             evolucion.getDebilidad(),
                             evolucion.esEx(),
-                            evolucion.getNombrePreEvolucion()
-                    );
+                            evolucion.getNombrePreEvolucion());
                 } else {
                     nuevaEvolucion = new PokemonFase1(
                             evolucion.getNombre(),
@@ -164,8 +167,7 @@ public class CatalogoMazos {
                             evolucion.getCostoRetirada(),
                             evolucion.getDebilidad(),
                             evolucion.esEx(),
-                            evolucion.getNombrePreEvolucion()
-                    );
+                            evolucion.getNombrePreEvolucion());
                 }
 
                 for (Ataque ataque : evolucion.getAtaques()) {
@@ -174,23 +176,22 @@ public class CatalogoMazos {
                             ataque.getNombre(),
                             ataque.getTipoEnergia(),
                             ataque.getCostoEnergia(),
-                            ataque.getDanioBase()
-                    );
+                            ataque.getDanioBase());
 
                     nuevaEvolucion.agregarAtaque(nuevoAtaque);
                 }
 
-                mazo.agregarCarta(nuevaEvolucion);
+                agregarCartaAlMazo(mazo, nuevaEvolucion);
                 break;
             }
         }
     }
 
     // Agregar una cantidad específica de entrenadores
-    private static void agregarEntrenadores(Mazo mazo, int cantidad) {
+    private static void agregarEntrenadores(Mazo mazo, int cantidad)
+            throws AccionNoPermitidaException {
 
-        List<Entrenador> entrenadores =
-                CatalogoEntrenadores.obtenerEntrenadores();
+        List<Entrenador> entrenadores = CatalogoEntrenadores.obtenerEntrenadores();
 
         for (int i = 0; i < cantidad; i++) {
 
@@ -204,12 +205,13 @@ public class CatalogoMazos {
                 nuevaCarta = new Soporte(entrenador.getNombre());
             }
 
-            mazo.agregarCarta(nuevaCarta);
+            agregarCartaAlMazo(mazo, nuevaCarta);
         }
     }
 
     // Obtener un mazo según el nombre seleccionado
-    public static Mazo obtenerMazo(String nombreMazo) {
+    public static Mazo obtenerMazo(String nombreMazo)
+            throws AccionNoPermitidaException {
 
         switch (nombreMazo) {
 
@@ -228,5 +230,11 @@ public class CatalogoMazos {
             default:
                 return null;
         }
+    }
+
+    private static void agregarCartaAlMazo(Mazo mazo, Carta carta)
+            throws AccionNoPermitidaException {
+
+        mazo.agregarCarta(carta);
     }
 }

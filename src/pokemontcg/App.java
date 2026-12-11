@@ -10,6 +10,7 @@ import pokemontcg.modelo.datos.CatalogoMazos;
 import pokemontcg.vista.VistaJuego;
 import pokemontcg.vista.consola.VistaConsola;
 import pokemontcg.vista.gui.VentanaInicio;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class App {
 
@@ -68,19 +69,26 @@ public class App {
             return;
         }
 
-        Jugador jugador1 = new Jugador(
-                nombre1.isBlank() ? "Jugador 1" : nombre1,
-                CatalogoMazos.obtenerMazo(mazo1));
+        try {
 
-        Jugador jugador2 = new Jugador(
-                nombre2.isBlank() ? "Jugador 2" : nombre2,
-                CatalogoMazos.obtenerMazo(mazo2));
+            Jugador jugador1 = new Jugador(
+                    nombre1.isBlank() ? "Jugador 1" : nombre1,
+                    CatalogoMazos.obtenerMazo(mazo1));
 
-        VistaJuego vista = new VistaConsola();
+            Jugador jugador2 = new Jugador(
+                    nombre2.isBlank() ? "Jugador 2" : nombre2,
+                    CatalogoMazos.obtenerMazo(mazo2));
 
-        ControladorJuego controlador = new ControladorJuego(vista, jugador1, jugador2);
+            VistaJuego vista = new VistaConsola();
 
-        controlador.jugar();
+            ControladorJuego controlador = new ControladorJuego(vista, jugador1, jugador2);
+
+            controlador.jugar();
+
+        } catch (AccionNoPermitidaException e) {
+
+            System.out.println("Error al crear los mazos: " + e.getMessage());
+        }
     }
 
     private static String obtenerNombreMazo(String opcion) {

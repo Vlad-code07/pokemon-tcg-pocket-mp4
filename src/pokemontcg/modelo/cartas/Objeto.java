@@ -3,6 +3,7 @@ package pokemontcg.modelo.cartas;
 import java.util.Iterator;
 
 import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class Objeto extends Entrenador {
 
@@ -16,10 +17,12 @@ public class Objeto extends Entrenador {
     }
 
     @Override
-    public void activarEfecto(Jugador jugador, Pokemon objetivo) {
+    public void activarEfecto(Jugador jugador, Pokemon objetivo)
+            throws AccionNoPermitidaException {
 
         if (jugador == null) {
-            return;
+            throw new AccionNoPermitidaException(
+                    "No se puede activar el efecto del objeto porque el jugador no existe.");
         }
 
         switch (getNombre()) {
@@ -33,8 +36,7 @@ public class Objeto extends Entrenador {
                 break;
 
             case "Poké Ball":
-                Iterator<Carta> iterador =
-                        jugador.getMazo().getCartas().iterator();
+                Iterator<Carta> iterador = jugador.getMazo().getCartas().iterator();
 
                 while (iterador.hasNext()) {
                     Carta carta = iterador.next();
