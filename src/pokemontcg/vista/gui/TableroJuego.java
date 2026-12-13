@@ -2,19 +2,26 @@ package pokemontcg.vista.gui;
 
 import javax.swing.*;
 import javax.swing.border.TitledBorder;
-
+import java.awt.*;
+import java.awt.event.ActionListener;
+import java.util.List;
 
 import pokemontcg.modelo.cartas.Carta;
 import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.combate.Jugador;
-import java.awt.*;
-import java.util.List;
 
 public class TableroJuego extends JFrame {
 
     // --- Componentes de información Superior ---
     private JLabel lblTurno;
     private JLabel lblJugadorActivo;
+    private JButton btnGuardarPartida;
+    private JButton btnGuardarMazo;
+
+    // --- Referencias actuales del estado del jugo ---
+    private Jugador jugadorActual;
+    private Jugador rival;
+    private int numeroTurno;
 
     // --- Componentes del Rival (Norte) ---
     private JLabel lblRivalInfo;
@@ -43,6 +50,9 @@ public class TableroJuego extends JFrame {
 
 
     public TableroJuego(Jugador jugador1, Jugador jugador2) {
+    this.jugadorActual = jugador1;
+    this.rival = jugador2;
+    this.numeroTurno = 1;
     configurarVentana();
     inicializarComponentes();
 }
@@ -57,9 +67,13 @@ public class TableroJuego extends JFrame {
     }
 
     private void inicializarComponentes() {
-        // 1. BARRA SUPERIOR (Turno y Jugador Activo)
-        JPanel panelCabecera = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 8));
+        // 1. BARRA SUPERIOR (Turno, Jugador Activo y Persistencia)
+        JPanel panelCabecera = new JPanel(new BorderLayout(15, 0));
         panelCabecera.setBackground(new Color(40, 44, 52));
+        panelCabecera.setBorder(BorderFactory.createEmptyBorder(6, 15, 6, 15));
+
+        JPanel panelInfoTurno = new JPanel(new FlowLayout(FlowLayout.LEFT, 25, 2));
+        panelInfoTurno.setOpaque(false);
 
         lblTurno = new JLabel("Turno: 1");
         lblTurno.setForeground(Color.WHITE);
@@ -69,8 +83,24 @@ public class TableroJuego extends JFrame {
         lblJugadorActivo.setForeground(new Color(255, 215, 0));
         lblJugadorActivo.setFont(new Font("SansSerif", Font.BOLD, 16));
 
-        panelCabecera.add(lblTurno);
-        panelCabecera.add(lblJugadorActivo);
+        panelInfoTurno.add(lblTurno);
+        panelInfoTurno.add(lblJugadorActivo);
+
+        // Botones de Guardar Partida y Guardar Mazo
+        JPanel panelPersistencia = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        panelPersistencia.setOpaque(false);
+
+        btnGuardarMazo = new JButton("Guardar Mazo");
+        btnGuardarMazo.setFocusPainted(false);
+
+        btnGuardarPartida = new JButton("Guardar Partida");
+        btnGuardarPartida.setFocusPainted(false);
+
+        panelPersistencia.add(btnGuardarMazo);
+        panelPersistencia.add(btnGuardarPartida);
+
+        panelCabecera.add(panelInfoTurno, BorderLayout.WEST);
+        panelCabecera.add(panelPersistencia, BorderLayout.EAST);
 
         // 2. ZONA RIVAL
         JPanel panelRival = crearZonaRival();
@@ -203,12 +233,52 @@ public class TableroJuego extends JFrame {
         return panel;
     }
 
+    // MÉTODOS PARA CONECTAR BOTONES DE GUARDADO
+
+    public void setAccionGuardarPartida(ActionListener listener) {
+        for (ActionListener al : btnGuardarPartida.getActionListeners()) {
+            btnGuardarPartida.removeActionListener(al);
+        }
+        btnGuardarPartida.addActionListener(listener);
+    }
+
+    public void setAccionGuardarMazo(ActionListener listener) {
+        for (ActionListener al : btnGuardarMazo.getActionListeners()) {
+            btnGuardarMazo.removeActionListener(al);
+        }
+        btnGuardarMazo.addActionListener(listener);
+    }
+
+    public JButton getBtnGuardarPartida() {
+        return btnGuardarPartida;
+    }
+
+    public JButton getBtnGuardarMazo() {
+        return btnGuardarMazo;
+    }
+
+    public Jugador getJugadorActual() {
+        return jugadorActual;
+    }
+
+    public Jugador getRival() {
+        return rival;
+    }
+
+    public int getNumeroTurno() {
+        return numeroTurno;
+    }
+
     // MÉTODOS DE ACTUALIZACIÓN VISUAL CON EL MODELO REAL
 
     public void actualizarTablero(Jugador jugadorActual, Jugador rival, int numeroTurno) {
         if (jugadorActual == null || rival == null) {
             return;
         }
+
+        this.jugadorActual = jugadorActual;
+        this.rival = rival;
+        this.numeroTurno = numeroTurno;
 
         // 1. Cabecera
         lblTurno.setText("Turno: " + numeroTurno);
