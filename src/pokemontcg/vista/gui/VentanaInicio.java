@@ -1,14 +1,15 @@
 package pokemontcg.vista.gui;
 
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.*;
+import java.io.File;
 
 import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.combate.Mazo;
 import pokemontcg.modelo.datos.CatalogoMazos;
 import pokemontcg.controlador.ControladorJuego;
 import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
-
-import java.awt.*;
 
 public class VentanaInicio extends JFrame {
 
@@ -24,8 +25,13 @@ public class VentanaInicio extends JFrame {
     private Mazo mazoJugador1;
     private Mazo mazoJugador2;
 
-    // Botón para iniciar la partida
+    // Archivos seleccionados si el usuario elige cargar mazo externo
+    private File archivoMazoJugador1;
+    private File archivoMazoJugador2;
+
+    // Botones de acción
     private JButton botonIniciar;
+    private JButton botonRetomarPartida;
 
     public VentanaInicio() {
 
@@ -93,19 +99,74 @@ public class VentanaInicio extends JFrame {
 
         panelPrincipal.add(panelJugadores, BorderLayout.CENTER);
 
+        // Panel inferior para los botones
+        JPanel panelBotones = new JPanel(new GridLayout(2,1,8,8));
+
         // Botón para iniciar
         botonIniciar = new JButton("INICIAR PARTIDA");
 
         botonIniciar.setFont(new Font("Arial", Font.BOLD, 16));
 
-        panelPrincipal.add(botonIniciar, BorderLayout.SOUTH);
-
         // Acción del botón
         botonIniciar.addActionListener(e -> validarDatos());
+
+        // Botón para retomar partida
+        botonRetomarPartida = new JButton("RETOMAR PARTIDA");
+
+        botonRetomarPartida.setFont(new Font("Arial", Font.BOLD, 16));
+
+        botonRetomarPartida.addActionListener(e -> retomarPartidaGuardada());
+
+        panelBotones.add(botonIniciar);
+        panelBotones.add(botonRetomarPartida);
+
+        panelPrincipal.add(panelBotones, BorderLayout.SOUTH);
 
         // Mostrar la ventana
         add(panelPrincipal);
         setVisible(true);
+    }
+
+    // Abre JFileChooser cuando el usuario elige "Cargar mazo desde archivo..."
+    private void seleccionarArchivoMazo(JComboBox<String> selector, int numeroJugador) {
+        String opcion = (String) selector.getSelectedItem();
+
+        if ("Cargar mazo desde archivo...".equals(opcion)) {
+            JFileChooser fileChooser = new JFileChooser();
+            fileChooser.setDialogTitle("Seleccionar archivo de mazo - Jugador " + numeroJugador);
+            fileChooser.setFileFilter(new FileNameExtensionFilter(
+                    "Archivos de mazo (*.txt, *.csv, *.dat, *.json)", "txt", "csv", "dat", "json"));
+
+            int resultado = fileChooser.showOpenDialog(this);
+            if (resultado == JFileChooser.APPROVE_OPTION) {
+                File archivo = fileChooser.getSelectedFile();
+                if (numeroJugador == 1) {
+                    archivoMazoJugador1 = archivo;
+                } else {
+                    archivoMazoJugador2 = archivo;
+                }
+
+                String etiquetaArchivo = "Archivo: " + archivo.getName();
+                DefaultComboBoxModel<String> modelo = (DefaultComboBoxModel<String>) selector.getModel();
+                if (modelo.getIndexOf(etiquetaArchivo) == -1) {
+                    modelo.addElement(etiquetaArchivo);
+                }
+                selector.setSelectedItem(etiquetaArchivo);
+            } else {
+                selector.setSelectedIndex(0);
+                if (numeroJugador == 1) {
+                    archivoMazoJugador1 = null;
+                } else {
+                    archivoMazoJugador2 = null;
+                }
+            }
+        } else if (opcion != null && !opcion.startsWith("Archivo: ")) {
+            if (numeroJugador == 1) {
+                archivoMazoJugador1 = null;
+            } else {
+                archivoMazoJugador2 = null;
+            }
+        }
     }
 
     // Método para validar los datos ingresados
@@ -142,8 +203,8 @@ public class VentanaInicio extends JFrame {
         }
 
         // Validar selección de mazos
-        if (mazo1.equals("Selecciona un mazo")
-                || mazo2.equals("Selecciona un mazo")) {
+        if (mazo1 == null || mazo1.equals("Selecciona un mazo")
+                || mazo2 == null || mazo2.equals("Selecciona un mazo")) {
 
             JOptionPane.showMessageDialog(
                     this,
@@ -153,20 +214,37 @@ public class VentanaInicio extends JFrame {
 
             return;
         }
-        // Crear los mazos reales seleccionados
+        // Crear o cargar los mazos reales seleccionados
         try {
+            if (archivoMazoJugador1 != null) {
+                mazoJugador1 = cargarMazoDesdeArchivo(archivoMazoJugador1);
+            } else {
+                mazoJugador1 = CatalogoMazos.obtenerMazo(mazo1);
+            }
 
-            mazoJugador1 = CatalogoMazos.obtenerMazo(mazo1);
-            mazoJugador2 = CatalogoMazos.obtenerMazo(mazo2);
+            if (archivoMazoJugador2 != null) {
+                mazoJugador2 = cargarMazoDesdeArchivo(archivoMazoJugador2);
+            } else {
+                mazoJugador2 = CatalogoMazos.obtenerMazo(mazo2);
+            }
 
         } catch (AccionNoPermitidaException e) {
-
             JOptionPane.showMessageDialog(
                     this,
-                    "Error al crear los mazos: " + e.getMessage(),
-                    "Error",
+                    "Error de reglas al validar el mazo: " + e.getMessage(),
+                    "Mazo inválido",
+                    JOptionPane.WARNING_MESSAGE);
+            return;
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Error al leer el archivo de mazo: " + e.getMessage(),
+                    "Error de archivo",
                     JOptionPane.ERROR_MESSAGE);
+            return;
+        }
 
+        if (mazoJugador1 == null || mazoJugador2 == null) {
             return;
         }
 
@@ -210,6 +288,61 @@ public class VentanaInicio extends JFrame {
             temporizador.start();
         }
     }
+
+    private Mazo cargarMazoDesdeArchivo(File archivo) throws Exception {
+        if (!archivo.exists() || !archivo.canRead()) {
+            throw new java.io.IOException("El archivo seleccioado no existe o no se puede leer: " + archivo.getName());
+        }
+        // TODO: Reemplazar con la llamada al gestor de persistencia de mazos (ej. PersistenciaMazo.cargar(archivo))
+        JOptionPane.showMessageDialog(
+            this,
+            "Archivo seleccionado: " + archivo.getAbsolutePath()
+                + "\n(Conectar aquí con la clase de persistencia de mazos del modelo)",
+                "Cargar Mazo desde Archivo",
+                JOptionPane.INFORMATION_MESSAGE);
+        return null;
+    }
+
+    private void retomarPartidaGuardada() {
+        JFileChooser fileChooser = new JFileChooser();
+        fileChooser.setDialogTitle("Seleccionar partida guardada");
+        fileChooser.setFileFilter(new FileNameExtensionFilter(
+            "Partidas guardadas (*.sav, *.dat, *.txt, *.json)", "sav", "dat", "txt", "json"));
+        
+        int resultado = fileChooser.showOpenDialog(this);
+        if (resultado == JFileChooser.APPROVE_OPTION) {
+            File archivoPartida = fileChooser.getSelectedFile();
+            try {
+                if (!archivoPartida.exists() || !archivoPartida.canRead()) {
+                    throw new java.io.IOException("No se puede leer el archivo de partida: " + archivoPartida.getName());
+                }
+
+                //TODO: Reemplazar con la carga real desde el gestor de persistencia de partidas
+                // Ejemplo cuando se fusiene persistencia:
+                // EstadoPartida estado = PersistenciaPartida.cargar(archivoPartida);
+                // TableroJuego tablero = new TableroJuego(estado.getJugador1(), estado.getJugador2());
+                // VistaGUI vista = new VistaGUI(tablero);
+                // ControladorJuego controlador = new ControladorJuego(vista, estado.getJugador1(), estado.getJugador2());
+                // tablero.setVisible(true);
+                // dispose();
+
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Archivo de partida seleccionado: " + archivoPartida.getAbsolutePath()
+                            + "\n(Conectar aquí con la clase de persistencia de partidas del modelo)",
+                    "Retomar Partida Guardada",
+                    JOptionPane.INFORMATION_MESSAGE);
+
+            } catch (Exception e) {
+                JOptionPane.showMessageDialog(
+                    this,
+                    "Error al cargar la partida guardada:\n" + e.getMessage(),
+                    "Error de archivo",
+                    JOptionPane.ERROR_MESSAGE);
+
+            }
+        }
+    }    
 
     // Métodos para obtener los datos de los jugadores
     public String getNombreJugador1() {
