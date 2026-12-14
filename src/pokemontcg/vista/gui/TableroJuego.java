@@ -16,7 +16,6 @@ public class TableroJuego extends JFrame {
     private JLabel lblTurno;
     private JLabel lblJugadorActivo;
     private JButton btnGuardarPartida;
-    private JButton btnGuardarMazo;
 
     // --- Referencias actuales del estado del jugo ---
     private Jugador jugadorActual;
@@ -47,6 +46,7 @@ public class TableroJuego extends JFrame {
     private JButton btnAtacar;
     private JButton btnRetirar;
     private JButton btnPasarTurno;
+    private java.util.function.IntConsumer accionClickCarta;
 
 
     public TableroJuego(Jugador jugador1, Jugador jugador2) {
@@ -90,13 +90,9 @@ public class TableroJuego extends JFrame {
         JPanel panelPersistencia = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         panelPersistencia.setOpaque(false);
 
-        btnGuardarMazo = new JButton("Guardar Mazo");
-        btnGuardarMazo.setFocusPainted(false);
-
         btnGuardarPartida = new JButton("Guardar Partida");
         btnGuardarPartida.setFocusPainted(false);
 
-        panelPersistencia.add(btnGuardarMazo);
         panelPersistencia.add(btnGuardarPartida);
 
         panelCabecera.add(panelInfoTurno, BorderLayout.WEST);
@@ -242,19 +238,33 @@ public class TableroJuego extends JFrame {
         btnGuardarPartida.addActionListener(listener);
     }
 
-    public void setAccionGuardarMazo(ActionListener listener) {
-        for (ActionListener al : btnGuardarMazo.getActionListeners()) {
-            btnGuardarMazo.removeActionListener(al);
-        }
-        btnGuardarMazo.addActionListener(listener);
+    public JButton getBtnAdjuntarEnergia() {
+        return btnAdjuntarEnergia;
+    }
+
+    public JButton getBtnEvolucionar() {
+        return btnEvolucionar;
+    }
+
+    public JButton getBtnAtacar() {
+        return btnAtacar;
+    }
+
+    public JButton getBtnRetirar() {
+        return btnRetirar;
+    }
+
+    public JButton getBtnPasarTurno() {
+        return btnPasarTurno;
+    }
+
+    // Se llama con el índice de la carta de la mano sobre la que se hizo clic
+    public void setAccionClickCarta(java.util.function.IntConsumer accion) {
+        this.accionClickCarta = accion;
     }
 
     public JButton getBtnGuardarPartida() {
         return btnGuardarPartida;
-    }
-
-    public JButton getBtnGuardarMazo() {
-        return btnGuardarMazo;
     }
 
     public Jugador getJugadorActual() {
@@ -409,6 +419,18 @@ public class TableroJuego extends JFrame {
         lblCarta.setOpaque(true);
         lblCarta.setBackground(Color.WHITE);
 
+        // Clic sobre la carta: avisa a la vista con su posición en la mano
+        final int indiceCarta = panelMano.getComponentCount();
+        lblCarta.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        lblCarta.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (accionClickCarta != null) {
+                    accionClickCarta.accept(indiceCarta);
+                }
+            }
+        });
+
         panelMano.add(lblCarta);
     }
 }
@@ -424,4 +446,4 @@ public class TableroJuego extends JFrame {
         txtLogEventos.append(mensaje + "\n");
         txtLogEventos.setCaretPosition(txtLogEventos.getDocument().getLength());
     }
-}
+}

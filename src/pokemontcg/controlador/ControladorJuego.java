@@ -13,6 +13,10 @@ import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 import pokemontcg.modelo.excepciones.CartaNoEncontradaException;
 import pokemontcg.modelo.excepciones.MazoInvalidoException;
+import pokemontcg.modelo.excepciones.PersistenciaException;
+import pokemontcg.modelo.persistencia.CarpetaPartidas;
+import pokemontcg.modelo.persistencia.EstadoPartida;
+import pokemontcg.modelo.persistencia.GestorPartidaArchivo;
 import pokemontcg.modelo.reglas.ReglaCombate;
 import pokemontcg.modelo.reglas.ReglaEvolucion;
 import pokemontcg.modelo.reglas.ValidacionMazo;
@@ -25,6 +29,7 @@ public class ControladorJuego {
     private Jugador rival;
     private int numeroTurno;
     private boolean juegoActivo;
+    private boolean partidaCargada;
 
     public ControladorJuego(VistaJuego vista, Jugador jugador1, Jugador jugador2) {
         this.vista = vista;
@@ -35,6 +40,13 @@ public class ControladorJuego {
     }
 
     public boolean iniciarPartida() {
+
+        // Si la partida se cargó desde archivo, no se reparten manos de nuevo
+        if (partidaCargada) {
+            partidaCargada = false;
+            vista.mostrarEstadoCampo(jugadorActual, rival, numeroTurno);
+            return true;
+        }
 
         try {
             // Validar los mazos de ambos jugadores
@@ -516,6 +528,10 @@ public class ControladorJuego {
                 cambiarTurno();
                 break;
 
+            case 8:
+                guardarPartidaAutomatica();
+                break;
+
             default:
                 vista.mostrarError("Selecciona una acción válida.");
                 break;
@@ -528,6 +544,8 @@ public class ControladorJuego {
 
         Jugador anterior = jugadorActual;
 
+        vista.mostrarMensaje(anterior.getNombre() + " pasó su turno.");
+
         jugadorActual = rival;
         rival = anterior;
 
@@ -535,8 +553,13 @@ public class ControladorJuego {
 
         jugadorActual.iniciarNuevoTurno();
 
+        vista.mostrarMensaje("--- Turno " + numeroTurno + ": "
+                + jugadorActual.getNombre() + " ---");
+
         try {
             jugadorActual.robarCarta();
+            vista.mostrarMensaje(jugadorActual.getNombre()
+                    + " robó una carta y recibió 1 energía de zona.");
         } catch (AccionNoPermitidaException e) {
             vista.mostrarError(e.getMessage());
             return;
@@ -581,6 +604,70 @@ public class ControladorJuego {
 
         while (juegoActivo) {
             ejecutarSiguienteAccion();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Persistencia (las vistas solo llaman a estos métodos)
+    // ------------------------------------------------------------------
+
+    public boolean guardarPartida(String ruta) {
+
+        try {
+            new GestorPartidaArchivo(ruta).guardarPartida(
+                    jugadorActual, rival, numeroTurno);
+
+            vista.mostrarMensaje("Partida guardada en " + ruta);
+            return true;
+
+        } catch (PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean cargarPartida(String ruta) {
+
+        try {
+            EstadoPartida estado = new GestorPartidaArchivo(ruta).cargarPartida();
+
+            restaurarPartida(estado);
+
+            vista.mostrarMensaje("Partida cargada desde " + ruta);
+            return true;
+
+        } catch (PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+    }
+
+    // Usa un estado ya leído del archivo (lo usa la ventana de inicio)
+    public void restaurarPartida(EstadoPartida estado) {
+        this.jugadorActual = estado.getJugadorActual();
+        this.rival = estado.getRival();
+        this.numeroTurno = estado.getNumeroTurno();
+        this.juegoActivo = true;
+        this.partidaCargada = true;
+    }
+
+    // Guarda en la carpeta de partidas como "Partida N" (sin elegir ruta)
+    public boolean guardarPartidaAutomatica() {
+
+        try {
+            java.io.File archivo = new CarpetaPartidas().siguienteArchivo();
+
+            new GestorPartidaArchivo(archivo.getPath()).guardarPartida(
+                    jugadorActual, rival, numeroTurno);
+
+            vista.mostrarMensaje("Partida guardada como \""
+                    + CarpetaPartidas.nombreVisible(archivo) + "\" en: "
+                    + archivo.getAbsolutePath());
+            return true;
+
+        } catch (PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
         }
     }
 }
