@@ -1,5 +1,7 @@
 package pokemontcg;
 
+import java.io.File;
+import java.util.List;
 import java.util.Scanner;
 
 import javax.swing.SwingUtilities;
@@ -7,6 +9,7 @@ import javax.swing.SwingUtilities;
 import pokemontcg.controlador.ControladorJuego;
 import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.datos.CatalogoMazos;
+import pokemontcg.modelo.persistencia.CarpetaPartidas;
 import pokemontcg.vista.VistaJuego;
 import pokemontcg.vista.consola.VistaConsola;
 import pokemontcg.vista.gui.VentanaInicio;
@@ -45,6 +48,22 @@ public class App {
     }
 
     private static void iniciarModoConsola(Scanner scanner) {
+
+        System.out.println("\n1. Nueva partida");
+        System.out.println("2. Retomar partida guardada");
+        System.out.print("Selecciona una opción: ");
+
+        String modo = scanner.nextLine().trim();
+
+        if (modo.equals("2")) {
+            retomarPartidaConsola(scanner);
+            return;
+        }
+
+        if (!modo.equals("1")) {
+            System.out.println("Opción no válida.");
+            return;
+        }
 
         System.out.print("Nombre del jugador 1: ");
         String nombre1 = scanner.nextLine();
@@ -88,6 +107,49 @@ public class App {
         } catch (AccionNoPermitidaException e) {
 
             System.out.println("Error al crear los mazos: " + e.getMessage());
+        }
+    }
+
+    // Lista las partidas de la carpeta automática (Partida 1, Partida 2, ...)
+    private static void retomarPartidaConsola(Scanner scanner) {
+
+        CarpetaPartidas carpeta = new CarpetaPartidas();
+        List<File> partidas = carpeta.listarPartidas();
+
+        if (partidas.isEmpty()) {
+            System.out.println("Todavía no hay partidas guardadas en: "
+                    + carpeta.getCarpeta().getAbsolutePath());
+            return;
+        }
+
+        System.out.println("\nPartidas guardadas:");
+        for (int i = 0; i < partidas.size(); i++) {
+            System.out.println((i + 1) + ". "
+                    + CarpetaPartidas.nombreVisible(partidas.get(i)));
+        }
+
+        System.out.print("Elige la partida que quieres retomar: ");
+
+        int indice;
+        try {
+            indice = Integer.parseInt(scanner.nextLine().trim()) - 1;
+        } catch (NumberFormatException e) {
+            indice = -1;
+        }
+
+        if (indice < 0 || indice >= partidas.size()) {
+            System.out.println("Selección no válida.");
+            return;
+        }
+
+        VistaJuego vista = new VistaConsola();
+
+        // Los jugadores se reemplazan con los datos del archivo
+        ControladorJuego controlador = new ControladorJuego(
+                vista, new Jugador("Jugador 1"), new Jugador("Jugador 2"));
+
+        if (controlador.cargarPartida(partidas.get(indice).getPath())) {
+            controlador.jugar();
         }
     }
 

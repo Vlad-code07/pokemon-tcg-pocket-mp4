@@ -126,8 +126,9 @@ public class VistaConsola implements VistaJuego {
         System.out.println("5. Atacar");
         System.out.println("6. Evolucionar");
         System.out.println("7. Pasar turno");
+        System.out.println("8. Guardar partida");
         System.out.println("==========================================");
-        return leerEntero("Selecciona una opción (1-7): ");
+        return leerEntero("Selecciona una opción (1-8): ");
     }
 
     @Override

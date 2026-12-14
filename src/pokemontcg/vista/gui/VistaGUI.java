@@ -1,23 +1,33 @@
 package pokemontcg.vista.gui;
 
+import java.awt.SecondaryLoop;
+import java.awt.Toolkit;
+import java.awt.event.ActionListener;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
-import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
-import javax.swing.filechooser.FileNameExtensionFilter;
 
 
 import pokemontcg.modelo.cartas.Ataque;
 import pokemontcg.modelo.cartas.Carta;
+import pokemontcg.modelo.cartas.Entrenador;
 import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.cartas.PokemonEvolucion;
 import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
+import pokemontcg.modelo.excepciones.PersistenciaException;
+import pokemontcg.modelo.persistencia.CarpetaPartidas;
+import pokemontcg.modelo.persistencia.GestorPartidaArchivo;
 import pokemontcg.vista.VistaJuego;
 
 public class VistaGUI implements VistaJuego {
     private TableroJuego tablero;
+
+    // Espera de la acción del turno (botones de abajo y clic en la mano)
+    private SecondaryLoop bucleAccion;
+    private int accionElegida;
+    private int cartaManoPendiente = -1;
 
     public VistaGUI() {
         this.tablero = null;
@@ -38,7 +48,53 @@ public class VistaGUI implements VistaJuego {
             return;
         }
         tablero.setAccionGuardarPartida(e -> gestionarGuardarPartida());
-        tablero.setAccionGuardarMazo(e -> gestionarGuardarMazo());
+
+        asignarAccion(tablero.getBtnAdjuntarEnergia(), e -> elegirAccion(1));
+        asignarAccion(tablero.getBtnRetirar(), e -> elegirAccion(4));
+        asignarAccion(tablero.getBtnAtacar(), e -> elegirAccion(5));
+        asignarAccion(tablero.getBtnEvolucionar(), e -> elegirAccion(6));
+        asignarAccion(tablero.getBtnPasarTurno(), e -> elegirAccion(7));
+        tablero.setAccionClickCarta(this::elegirCartaDeMano);
+    }
+
+    private void asignarAccion(javax.swing.JButton boton, ActionListener listener) {
+        for (ActionListener al : boton.getActionListeners()) {
+            boton.removeActionListener(al);
+        }
+        boton.addActionListener(listener);
+    }
+
+    // Termina la espera de pedirAccion con la acción elegida
+    private void elegirAccion(int accion) {
+        if (bucleAccion == null) {
+            return;
+        }
+        accionElegida = accion;
+        bucleAccion.exit();
+    }
+
+    // Clic en una carta de la mano: decide la acción según el tipo de carta
+    private void elegirCartaDeMano(int indice) {
+        if (bucleAccion == null || tablero.getJugadorActual() == null) {
+            return;
+        }
+
+        List<Carta> mano = tablero.getJugadorActual().getMano().getCartas();
+        if (indice < 0 || indice >= mano.size()) {
+            return;
+        }
+
+        Carta carta = mano.get(indice);
+
+        if (carta instanceof Entrenador) {
+            cartaManoPendiente = indice;
+            elegirAccion(2);
+        } else if (carta instanceof PokemonEvolucion) {
+            elegirAccion(6);
+        } else if (carta instanceof Pokemon) {
+            cartaManoPendiente = indice;
+            elegirAccion(3);
+        }
     }
 
     private void gestionarGuardarPartida() {
@@ -47,79 +103,33 @@ public class VistaGUI implements VistaJuego {
             return;
         }
 
-        JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("Guardar Partida");
-        fileChooser.setFileFilter(new FileNameExtensionFilter("Archivo de Partida (*.sav)", "sav"));
+        // Se guarda solo, en la carpeta de partidas: Partida 1, Partida 2, ...
+        try {
+            File archivo = new CarpetaPartidas().siguienteArchivo();
+            guardarPartidaEnArchivo(archivo);
 
-        if (fileChooser.showSaveDialog(tablero) == JFileChooser.APPROVE_OPTION) {
-            File archivo = fileChooser.getSelectedFile();
-            if (!archivo.getName().toLowerCase().endsWith(".sav")) {
-                archivo = new File(archivo.getAbsolutePath() + ".sav");
-            }
+            String nombre = CarpetaPartidas.nombreVisible(archivo);
+            mostrarMensaje("Partida guardada como \"" + nombre + "\".");
 
-            try {
-                guardarPartidaEnArchivo(archivo);
-                JOptionPane.showMessageDialog(
-                        tablero,
-                        "Partida guardada correctamente en:\n" + archivo.getAbsolutePath(),
-                        "Partida Guardada",
-                        JOptionPane.INFORMATION_MESSAGE);
-            } catch (AccionNoPermitidaException ex) {
-                mostrarErrorRegla(ex.getMessage());
-            } catch (Exception ex) {
-                mostrarErrorArchivo("No se pudo guardar la partida:\n" + ex.getMessage());
-            }
+            JOptionPane.showMessageDialog(
+                    tablero,
+                    "Partida guardada como \"" + nombre + "\".\n\nCarpeta:\n"
+                            + archivo.getParentFile().getAbsolutePath(),
+                    "Partida Guardada",
+                    JOptionPane.INFORMATION_MESSAGE);
+        } catch (AccionNoPermitidaException ex) {
+            mostrarErrorRegla(ex.getMessage());
+        } catch (Exception ex) {
+            mostrarErrorArchivo("No se pudo guardar la partida:\n" + ex.getMessage());
         }
     }
 
-    private void gestionarGuardarMazo() {
-        if (tablero == null || tablero.getJugadorActual() == null || tablero.getJugadorActual().getMazo() == null) {
-            mostrarErrorArchivo("No hay un mazo activo disponible para guardar.");
-            return;
-        }
-
-        Jugador jugador = tablero.getJugadorActual();
-        JFileChooser fileChooser = new JFileChooser();
-        fileChooser.setDialogTitle("Guardar Mazo de " + jugador.getNombre());
-        fileChooser.setFileFilter(new FileNameExtensionFilter("Archivo de mazo (*.txt)", "txt"));
-
-        if (fileChooser.showSaveDialog(tablero) == JFileChooser.APPROVE_OPTION) {
-            File archivo = fileChooser.getSelectedFile();
-            if (!archivo.getName().toLowerCase().endsWith(".txt")) {
-                archivo = new File(archivo.getAbsolutePath() + ".txt");
-            }
-
-            try {
-                guardarMazoEnArchivo(jugador, archivo);
-                JOptionPane.showMessageDialog(
-                        tablero,
-                        "Mazo de " + jugador.getNombre() + " guardado correctamente en:\n" + archivo.getAbsolutePath(),
-                        "Mazo Guardado",
-                        JOptionPane.INFORMATION_MESSAGE);
-            } catch (AccionNoPermitidaException ex) {
-                mostrarErrorRegla(ex.getMessage());
-            } catch (Exception ex) {
-                mostrarErrorArchivo("No se pudo guardar el mazo:\n" + ex.getMessage());
-            }
-        }
-    }
-
-    // Punto de integración para guardar partida en archivo
-    private void guardarPartidaEnArchivo(File archivo) throws AccionNoPermitidaException, IOException {
+    private void guardarPartidaEnArchivo(File archivo) throws AccionNoPermitidaException, IOException, PersistenciaException {
         if (archivo.getParentFile() != null && !archivo.getParentFile().exists()) {
             throw new IOException("La carpeta destino no existe.");
         }
-        // TODO: Invocar aquí la clase de persistencia cuando se integre su rama
-        // Ejemplo: PersistenciaPartida.guardar(tablero.getJugadorActual(), tablero.getRival(), tablero.getNumeroTurno(), archivo);
-    }
-
-    // Punto de integración para guardar mazo en archivo
-    private void guardarMazoEnArchivo(Jugador jugador, File archivo) throws AccionNoPermitidaException, IOException {
-        if (archivo.getParentFile() != null && !archivo.getParentFile().exists()) {
-            throw new IOException("La carpeta destino no existe.");
-        }
-        // TODO: Invocar aquí la clase de persistencia cuando se integre su rama
-        // Ejemplo: PersistenciaMazo.guardar(jugador.getMazo(), archivo);
+        new GestorPartidaArchivo(archivo.getAbsolutePath()).guardarPartida(
+                tablero.getJugadorActual(), tablero.getRival(), tablero.getNumeroTurno());
     }
 
     @Override
@@ -194,29 +204,28 @@ public class VistaGUI implements VistaJuego {
 
     @Override
     public int pedirAccion(Jugador jugadorActual) {
-        String[] opciones = {
-            "1. Adjuntar energía de zona",
-            "2. Jugar carta de entrenador",
-            "3. Colocar Pokémon en banco",
-            "4. Retirar Pokémon activo",
-            "5. Atacar",
-            "6. Evolucionar",
-            "7. Pasar turno"
-        };
-        int seleccion = JOptionPane.showOptionDialog(
-                tablero,
-                "Turno de " + jugadorActual.getNombre() + ". Elige una acción:",
-                "Acción de Turno",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                opciones,
-                opciones[0]);
-        return (seleccion >= 0) ? seleccion + 1 : 7;
+        // Sin diálogo: se espera un clic en los botones de abajo o en una carta de la mano.
+        // La ventana sigue activa (se puede guardar o cerrar con la X).
+        accionElegida = 0;
+        cartaManoPendiente = -1;
+
+        bucleAccion = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+        bucleAccion.enter();
+        bucleAccion = null;
+
+        return accionElegida;
     }
 
     @Override
     public int pedirIndiceCartaMano(Jugador jugadorActual, List<Carta> cartas) {
+        // Si la carta se eligió con un clic en la mano, no se vuelve a preguntar
+        if (cartaManoPendiente >= 0 && cartaManoPendiente < cartas.size()) {
+            int indice = cartaManoPendiente;
+            cartaManoPendiente = -1;
+            return indice;
+        }
+        cartaManoPendiente = -1;
+
         String[] opciones = new String[cartas.size()];
         for (int i = 0; i < cartas.size(); i++) {
             opciones[i] = cartas.get(i).getNombre();
