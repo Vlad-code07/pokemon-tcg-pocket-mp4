@@ -43,16 +43,14 @@ class FabricaCartas {
 
     static Pokemon crearPokemon(String nombre) throws PersistenciaException {
 
-        for (Pokemon pokemon : CatalogoPokemon.obtenerPokemon()) {
-            if (pokemon.getNombre().equals(nombre)) {
-                return pokemon;
-            }
+        Pokemon pokemon = CatalogoPokemon.obtenerPokemonPorNombre(nombre);
+        if (pokemon != null) {
+            return pokemon;
         }
 
-        for (PokemonEvolucion evolucion : CatalogoEvolucion.obtenerEvoluciones()) {
-            if (evolucion.getNombre().equals(nombre)) {
-                return evolucion;
-            }
+        PokemonEvolucion evolucion = CatalogoEvolucion.obtenerEvolucionPorNombre(nombre);
+        if (evolucion != null) {
+            return evolucion;
         }
 
         throw new PersistenciaException(

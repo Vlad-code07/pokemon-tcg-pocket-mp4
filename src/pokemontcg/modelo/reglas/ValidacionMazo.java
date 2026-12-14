@@ -1,10 +1,13 @@
 package pokemontcg.modelo.reglas;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import pokemontcg.modelo.cartas.Carta;
 import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.combate.Mazo;
-import java.util.List;
 
 import pokemontcg.modelo.excepciones.MazoInvalidoException;
 import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
@@ -19,18 +22,17 @@ public class ValidacionMazo {
                     "El mazo no existe.");
         }
 
-        if (mazo.getCartas().size() != 20) {
+        List<Carta> listaCartas = mazo.getCartas();
+
+        if (listaCartas.size() != 20) {
             throw new MazoInvalidoException(
                     "El mazo debe contener exactamente 20 cartas.");
         }
 
         int contieneBasico = 0;
-        List<Carta> listaCartas = mazo.getCartas();
+        Map<String, Integer> conteoCopias = new HashMap<>();
 
-        for (int i = 0; i < listaCartas.size(); i++) {
-
-            Carta cartaActual = listaCartas.get(i);
-
+        for (Carta cartaActual : listaCartas) {
             if (cartaActual == null) {
                 throw new MazoInvalidoException(
                         "El mazo contiene una carta inválida.");
@@ -45,21 +47,14 @@ public class ValidacionMazo {
             }
 
             String nombreActual = cartaActual.getNombre();
-            int repeticiones = 0;
+            int copias = conteoCopias.getOrDefault(nombreActual, 0) + 1;
 
-            for (int j = 0; j < listaCartas.size(); j++) {
-
-                if (listaCartas.get(j) != null
-                        && listaCartas.get(j).getNombre()
-                                .equals(nombreActual)) {
-                    repeticiones++;
-                }
-            }
-
-            if (repeticiones > 2) {
+            if (copias > 2) {
                 throw new MazoInvalidoException(
                         "El mazo tiene más de dos copias de una misma carta.");
             }
+
+            conteoCopias.put(nombreActual, copias);
         }
 
         if (contieneBasico < 6) {
@@ -68,6 +63,7 @@ public class ValidacionMazo {
         }
 
         return true;
+
     }
 
     public static void repartirManoInicial(Jugador jugador)

@@ -1,11 +1,17 @@
 package pokemontcg.modelo.combate;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import pokemontcg.modelo.cartas.Carta;
 import pokemontcg.modelo.cartas.Objeto;
 import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 
 public class Jugador {
+    public static final String RESTRICCION_SOPORTE = "SOPORTE_USADO";
+    public static final String RESTRICCION_ENERGIA = "ENERGIA_ADJUNTADA";
+
     private String nombre;
     private Mano mano;
     private Mazo mazo;
@@ -14,9 +20,8 @@ public class Jugador {
     private int zonaEnergia;
     private int puntosPremio;
 
-    // Estado de reglas por turno (movido desde la GUI)
-    private boolean soporteUsadoEsteTurno;
-    private boolean energiaAdjuntadaEsteTurno;
+    // Control de restricciones únicas por turno mediante set (HashSet)
+    private Set<String> restriccionesTurno;
     private Objeto turboVelocidadUsada;
 
     public Jugador(String nombre) {
@@ -31,32 +36,46 @@ public class Jugador {
         this.pokemonActivo = null;
         this.zonaEnergia = 0;
         this.puntosPremio = 0;
-        this.soporteUsadoEsteTurno = false;
-        this.energiaAdjuntadaEsteTurno = false;
+        this.restriccionesTurno = new HashSet<>();
         this.turboVelocidadUsada = null;
     }
 
     public void iniciarNuevoTurno() {
-        this.soporteUsadoEsteTurno = false;
-        this.energiaAdjuntadaEsteTurno = false;
+        this.restriccionesTurno.clear();
         this.turboVelocidadUsada = null;
         agregarEnergiaZona();
     }
 
+    public boolean registrarRestriccionTurno(String restriccion) {
+        return this.restriccionesTurno.add(restriccion);
+    }
+
+    public boolean tieneRestriccionTurno(String restriccion) {
+        return this.restriccionesTurno.contains(restriccion);
+    }
+
     public boolean isSoporteUsadoEsteTurno() {
-        return soporteUsadoEsteTurno;
+        return tieneRestriccionTurno(RESTRICCION_SOPORTE);
     }
 
     public void setSoporteUsadoEsteTurno(boolean soporteUsadoEsteTurno) {
-        this.soporteUsadoEsteTurno = soporteUsadoEsteTurno;
+        if (soporteUsadoEsteTurno) {
+            registrarRestriccionTurno(RESTRICCION_SOPORTE);
+        } else {
+            this.restriccionesTurno.remove(RESTRICCION_SOPORTE);
+        }
     }
 
     public boolean isEnergiaAdjuntadaEsteTurno() {
-        return energiaAdjuntadaEsteTurno;
+        return tieneRestriccionTurno(RESTRICCION_ENERGIA);
     }
 
     public void setEnergiaAdjuntadaEsteTurno(boolean energiaAdjuntadaEsteTurno) {
-        this.energiaAdjuntadaEsteTurno = energiaAdjuntadaEsteTurno;
+        if (energiaAdjuntadaEsteTurno) {
+            registrarRestriccionTurno(RESTRICCION_ENERGIA);
+        } else {
+            this.restriccionesTurno.remove(RESTRICCION_ENERGIA);
+        }
     }
 
     public Objeto getTurboVelocidadUsada() {

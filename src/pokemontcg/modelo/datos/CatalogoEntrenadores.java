@@ -1,7 +1,10 @@
 package pokemontcg.modelo.datos;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import pokemontcg.modelo.cartas.Entrenador;
 import pokemontcg.modelo.cartas.Objeto;
@@ -9,19 +12,31 @@ import pokemontcg.modelo.cartas.Soporte;
 
 public class CatalogoEntrenadores {
 
-    public static List<Entrenador> obtenerEntrenadores() {
+    private static Map<String, Entrenador> inicializarMapa() {
 
-        List<Entrenador> entrenadores = new ArrayList<>();
+        Map<String, Entrenador> mapa = new LinkedHashMap<>();
 
         // Cartas de objeto
-        entrenadores.add(new Objeto("Poción"));
-        entrenadores.add(new Objeto("Poké Ball"));
-        entrenadores.add(new Objeto("Turbo Velocidad"));
+        mapa.put("Poción", new Objeto("Poción"));
+        mapa.put("Poké Ball", new Objeto("Poké Ball"));
+        mapa.put("Turbo Velocidad", new Objeto("Turbo Velocidad"));
 
         // Cartas de soporte
-        entrenadores.add(new Soporte("Investigación del Profesor"));
-        entrenadores.add(new Soporte("Misty"));
+        mapa.put("Investigación del Profesor", new Soporte("Investigación del Profesor"));
+        mapa.put("Misty", new Soporte("Misty"));
 
-        return entrenadores;
+        return mapa;
+    }
+
+    public static HashMap<String, Entrenador> obtenerMapaEntrenadores() {
+        return new HashMap<>(inicializarMapa());
+    }
+
+    public static Entrenador obtenerEntrenadorPorNombre(String nombre) {
+        return inicializarMapa().get(nombre);
+    }
+
+    public static List<Entrenador> obtenerEntrenadores() {
+        return new ArrayList<>(inicializarMapa().values());
     }
 }
