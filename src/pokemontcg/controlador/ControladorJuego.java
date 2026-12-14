@@ -1,7 +1,9 @@
 package pokemontcg.controlador;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
+import java.util.Queue;
 
 import pokemontcg.modelo.cartas.Ataque;
 import pokemontcg.modelo.cartas.Carta;
@@ -30,6 +32,8 @@ public class ControladorJuego {
     private int numeroTurno;
     private boolean juegoActivo;
     private boolean partidaCargada;
+    private Queue<String> historialAccionesTurno;
+
 
     public ControladorJuego(VistaJuego vista, Jugador jugador1, Jugador jugador2) {
         this.vista = vista;
@@ -37,6 +41,19 @@ public class ControladorJuego {
         this.rival = jugador2;
         this.numeroTurno = 1;
         this.juegoActivo = true;
+        this.historialAccionesTurno = new LinkedList<>();
+    }
+
+    private void registrarAccionTurno(String descripcion) {
+        historialAccionesTurno.offer("[Turno " + numeroTurno + " - " + jugadorActual.getNombre() + "] " + descripcion);
+    }
+
+    public Queue<String> getHistorialAccionesTurno() {
+        return new LinkedList<>(historialAccionesTurno);
+    }
+
+    public String consumirSiguienteAccionHistorial() {
+        return historialAccionesTurno.poll();
     }
 
     public boolean iniciarPartida() {
@@ -77,9 +94,9 @@ public class ControladorJuego {
             // El jugador inicial roba una carta
             jugadorActual.robarCarta();
 
-            vista.mostrarMensaje(
-                    jugadorActual.getNombre()
-                            + " robó una carta al comenzar su turno.");
+            String msgRobo = jugadorActual.getNombre() + " robó una carta al comenzar su turno.";
+            registrarAccionTurno("Robó carta inicial de turno");
+            vista.mostrarMensaje(msgRobo);
 
             vista.mostrarEstadoCampo(
                     jugadorActual, rival, numeroTurno);

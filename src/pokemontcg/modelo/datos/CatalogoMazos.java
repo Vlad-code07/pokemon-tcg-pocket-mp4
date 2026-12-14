@@ -103,37 +103,26 @@ public class CatalogoMazos {
     private static void agregarPokemon(Mazo mazo, String nombre)
             throws AccionNoPermitidaException {
 
-        List<Pokemon> pokemonDisponibles = CatalogoPokemon.obtenerPokemon();
+        Pokemon pokemon = CatalogoPokemon.obtenerPokemonPorNombre(nombre);
 
-        for (Pokemon pokemon : pokemonDisponibles) {
-
-            if (pokemon.getNombre().equals(nombre)) {
-
-                for (int copia = 0; copia < 2; copia++) {
-
-                    Pokemon nuevoPokemon = new PokemonBasico(
-                            pokemon.getNombre(),
-                            pokemon.getTipo(),
-                            pokemon.getPuntosSaludMaximos(),
-                            pokemon.getCostoRetirada(),
-                            pokemon.getDebilidad(),
-                            pokemon.esEx());
-
-                    for (Ataque ataque : pokemon.getAtaques()) {
-
-                        Ataque nuevoAtaque = new Ataque(
-                                ataque.getNombre(),
-                                ataque.getTipoEnergia(),
-                                ataque.getCostoEnergia(),
-                                ataque.getDanioBase());
-
-                        nuevoPokemon.agregarAtaque(nuevoAtaque);
-                    }
-
-                    agregarCartaAlMazo(mazo, nuevoPokemon);
+        if (pokemon != null) {
+            for (int copia = 0; copia < 2; copia++) {
+                Pokemon nuevoPokemon = new PokemonBasico(
+                        pokemon.getNombre(),
+                        pokemon.getTipo(),
+                        pokemon.getPuntosSaludMaximos(),
+                        pokemon.getCostoRetirada(),
+                        pokemon.getDebilidad(),
+                        pokemon.esEx());
+                for (Ataque ataque : pokemon.getAtaques()) {
+                    Ataque nuevoAtaque = new Ataque(
+                            ataque.getNombre(),
+                            ataque.getTipoEnergia(),
+                            ataque.getCostoEnergia(),
+                            ataque.getDanioBase());
+                    nuevoPokemon.agregarAtaque(nuevoAtaque);
                 }
-
-                break;
+                agregarCartaAlMazo(mazo, nuevoPokemon);
             }
         }
     }
