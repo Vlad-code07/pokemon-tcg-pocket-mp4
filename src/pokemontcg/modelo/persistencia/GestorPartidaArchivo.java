@@ -137,6 +137,7 @@ public class GestorPartidaArchivo {
     private static class Bloque {
         Jugador jugador;
         boolean turbo;
+        List<Carta> mazo = new ArrayList<>(); // cima primero
     }
 
     public EstadoPartida cargarPartida() throws PersistenciaException {
@@ -210,6 +211,9 @@ public class GestorPartidaArchivo {
         } catch (AccionNoPermitidaException e) {
             throw new PersistenciaException(
                     "Línea " + numeroLinea + ": " + e.getMessage());
+        } catch (RuntimeException e) {
+            throw new PersistenciaException(
+                    "Línea " + numeroLinea + ": el archivo está dañado.");
         } catch (PersistenciaException e) {
             if (e.getMessage().startsWith("El archivo no es")) {
                 throw e;
@@ -218,12 +222,19 @@ public class GestorPartidaArchivo {
                     "Línea " + numeroLinea + ": " + e.getMessage());
         }
 
-        if (turno < 1 || actual == null || rival == null) {
+        if (turno < 1) {
             throw new PersistenciaException(
-                    "El archivo de partida está incompleto.");
+                    "El archivo de partida no tiene un turno válido.");
+        }
+
+        if (actual == null || rival == null) {
+            throw new PersistenciaException(
+                    "El archivo de partida está incompleto: faltan jugadores.");
         }
 
         try {
+            armarMazo(actual);
+            armarMazo(rival);
             restaurarTurbo(actual);
             restaurarTurbo(rival);
         } catch (AccionNoPermitidaException e) {
@@ -282,7 +293,7 @@ public class GestorPartidaArchivo {
                 break;
 
             case "MAZO":
-                jugador.getMazo().agregarCarta(
+                bloque.mazo.add(
                         FabricaCartas.crearCarta(tokenizer.nextToken()));
                 break;
 
@@ -343,6 +354,16 @@ public class GestorPartidaArchivo {
         pokemon.setTurnoEnJuego(turnoEnJuego);
 
         return pokemon;
+    }
+
+    /**
+     * El mazo se guardó con la cima primero y agregarCarta apila en la cima,
+     * así que se agrega de la última carta a la primera.
+     */
+    private void armarMazo(Bloque bloque) throws AccionNoPermitidaException {
+        for (int i = bloque.mazo.size() - 1; i >= 0; i--) {
+            bloque.jugador.getMazo().agregarCarta(bloque.mazo.get(i));
+        }
     }
 
     /** Turbo Velocidad siempre afecta al Pokémon activo. */

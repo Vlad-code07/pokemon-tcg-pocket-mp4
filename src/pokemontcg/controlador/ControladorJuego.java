@@ -1,5 +1,6 @@
 package pokemontcg.controlador;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
@@ -12,12 +13,15 @@ import pokemontcg.modelo.cartas.Pokemon;
 import pokemontcg.modelo.cartas.PokemonEvolucion;
 import pokemontcg.modelo.cartas.Soporte;
 import pokemontcg.modelo.combate.Jugador;
+import pokemontcg.modelo.combate.Mazo;
 import pokemontcg.modelo.excepciones.AccionNoPermitidaException;
 import pokemontcg.modelo.excepciones.CartaNoEncontradaException;
 import pokemontcg.modelo.excepciones.MazoInvalidoException;
 import pokemontcg.modelo.excepciones.PersistenciaException;
+import pokemontcg.modelo.persistencia.CarpetaMazos;
 import pokemontcg.modelo.persistencia.CarpetaPartidas;
 import pokemontcg.modelo.persistencia.EstadoPartida;
+import pokemontcg.modelo.persistencia.GestorMazosArchivo;
 import pokemontcg.modelo.persistencia.GestorPartidaArchivo;
 import pokemontcg.modelo.reglas.ReglaCombate;
 import pokemontcg.modelo.reglas.ReglaEvolucion;
@@ -546,7 +550,7 @@ public class ControladorJuego {
                 break;
 
             case 8:
-                guardarPartidaAutomatica();
+                gestionarArchivos();
                 break;
 
             default:
@@ -625,8 +629,33 @@ public class ControladorJuego {
     }
 
     // ------------------------------------------------------------------
-    // Persistencia (las vistas solo llaman a estos métodos)
+    // Persistencia (las vistas solo llaman a estos métodos).
+    // Todos atrapan PersistenciaException y avisan con un mensaje claro:
+    // un archivo inexistente o dañado nunca cierra el programa.
     // ------------------------------------------------------------------
+
+    // Menú de archivos de la vista: guardar/cargar partida y guardar/cargar mazo
+    private void gestionarArchivos() {
+
+        switch (vista.pedirOpcionArchivos()) {
+            case 1:
+                guardarPartidaAutomatica();
+                break;
+            case 2:
+                cargarPartidaDeLista();
+                break;
+            case 3:
+                guardarMazoActual();
+                break;
+            case 4:
+                cargarMazoDeLista();
+                break;
+            default:
+                break; // volver al turno
+        }
+    }
+
+    // ---------------------------- Partidas ----------------------------
 
     public boolean guardarPartida(String ruta) {
 
@@ -640,9 +669,36 @@ public class ControladorJuego {
         } catch (PersistenciaException e) {
             vista.mostrarError(e.getMessage());
             return false;
+        } catch (RuntimeException e) {
+            vista.mostrarError("No se pudo guardar la partida.");
+            return false;
         }
     }
 
+    // Guarda en la carpeta de partidas como "Partida N" (sin elegir ruta)
+    public boolean guardarPartidaAutomatica() {
+
+        try {
+            File archivo = new CarpetaPartidas().siguienteArchivo();
+
+            new GestorPartidaArchivo(archivo.getPath()).guardarPartida(
+                    jugadorActual, rival, numeroTurno);
+
+            vista.mostrarMensaje("Partida guardada como \""
+                    + CarpetaPartidas.nombreVisible(archivo) + "\" en: "
+                    + archivo.getAbsolutePath());
+            return true;
+
+        } catch (PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        } catch (RuntimeException e) {
+            vista.mostrarError("No se pudo guardar la partida.");
+            return false;
+        }
+    }
+
+    // Carga la partida de un archivo. Si falla, la partida actual no cambia.
     public boolean cargarPartida(String ruta) {
 
         try {
@@ -656,7 +712,32 @@ public class ControladorJuego {
         } catch (PersistenciaException e) {
             vista.mostrarError(e.getMessage());
             return false;
+        } catch (RuntimeException e) {
+            vista.mostrarError("No se pudo cargar la partida: el archivo está dañado.");
+            return false;
         }
+    }
+
+    // Muestra las partidas guardadas, deja elegir una y la carga
+    public boolean cargarPartidaDeLista() {
+
+        CarpetaPartidas carpeta = new CarpetaPartidas();
+        List<File> partidas = carpeta.listarPartidas();
+
+        if (partidas.isEmpty()) {
+            vista.mostrarError("No hay partidas guardadas en: "
+                    + carpeta.getCarpeta().getAbsolutePath());
+            return false;
+        }
+
+        File archivo = vista.elegirArchivo("Partidas guardadas", partidas);
+
+        if (archivo == null) {
+            vista.mostrarMensaje("Carga cancelada.");
+            return false;
+        }
+
+        return cargarPartida(archivo.getPath());
     }
 
     // Usa un estado ya leído del archivo (lo usa la ventana de inicio)
@@ -668,23 +749,83 @@ public class ControladorJuego {
         this.partidaCargada = true;
     }
 
-    // Guarda en la carpeta de partidas como "Partida N" (sin elegir ruta)
-    public boolean guardarPartidaAutomatica() {
+    // ----------------------------- Mazos ------------------------------
+
+    // Guarda el mazo (cartas por robar) del jugador actual como "Mazo N"
+    public boolean guardarMazoActual() {
 
         try {
-            java.io.File archivo = new CarpetaPartidas().siguienteArchivo();
+            File archivo = new CarpetaMazos().siguienteArchivo();
 
-            new GestorPartidaArchivo(archivo.getPath()).guardarPartida(
-                    jugadorActual, rival, numeroTurno);
+            new GestorMazosArchivo(archivo.getPath()).guardarMazo(
+                    "Mazo de " + jugadorActual.getNombre(),
+                    jugadorActual.getMazo());
 
-            vista.mostrarMensaje("Partida guardada como \""
-                    + CarpetaPartidas.nombreVisible(archivo) + "\" en: "
+            vista.mostrarMensaje("Mazo guardado como \""
+                    + CarpetaMazos.nombreVisible(archivo) + "\" en: "
                     + archivo.getAbsolutePath());
             return true;
 
         } catch (PersistenciaException e) {
             vista.mostrarError(e.getMessage());
             return false;
+        } catch (RuntimeException e) {
+            vista.mostrarError("No se pudo guardar el mazo.");
+            return false;
         }
+    }
+
+    // Reemplaza el mazo del jugador actual por el de un archivo.
+    // Si falla, el mazo actual no cambia.
+    public boolean cargarMazoActual(String ruta) {
+
+        try {
+            Mazo cargado = new GestorMazosArchivo(ruta).cargarMazoParcial();
+            List<Carta> cartas = cargado.getCartas(); // cima primero
+
+            Mazo actual = jugadorActual.getMazo();
+            while (!actual.estaVacio()) {
+                actual.robarCarta();
+            }
+            for (int i = cartas.size() - 1; i >= 0; i--) {
+                actual.agregarCarta(cartas.get(i));
+            }
+
+            vista.mostrarMensaje("Mazo cargado desde " + ruta + " ("
+                    + cartas.size() + " cartas).");
+            return true;
+
+        } catch (PersistenciaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        } catch (AccionNoPermitidaException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        } catch (RuntimeException e) {
+            vista.mostrarError("No se pudo cargar el mazo: el archivo está dañado.");
+            return false;
+        }
+    }
+
+    // Muestra los mazos guardados, deja elegir uno y lo carga
+    public boolean cargarMazoDeLista() {
+
+        CarpetaMazos carpeta = new CarpetaMazos();
+        List<File> mazos = carpeta.listarMazos();
+
+        if (mazos.isEmpty()) {
+            vista.mostrarError("No hay mazos guardados en: "
+                    + carpeta.getCarpeta().getAbsolutePath());
+            return false;
+        }
+
+        File archivo = vista.elegirArchivo("Mazos guardados", mazos);
+
+        if (archivo == null) {
+            vista.mostrarMensaje("Carga cancelada.");
+            return false;
+        }
+
+        return cargarMazoActual(archivo.getPath());
     }
 }

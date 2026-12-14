@@ -3,6 +3,10 @@ package pokemontcg.modelo.persistencia;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.StringTokenizer;
 
@@ -59,7 +63,56 @@ public class GestorMazosArchivo {
 
     public Mazo cargarMazo() throws PersistenciaException {
 
+        Mazo mazo = leerMazo();
+
+        try {
+            ValidacionMazo.validarMazo(mazo);
+        } catch (MazoInvalidoException e) {
+            throw new PersistenciaException(
+                    "El mazo guardado no es válido: " + e.getMessage());
+        }
+
+        return mazo;
+    }
+
+    /**
+     * Carga un mazo que puede tener menos de 20 cartas (por ejemplo, el mazo
+     * de robo guardado en plena partida). Solo comprueba que no esté vacío,
+     * que no pase de 20 cartas y que no tenga más de 2 copias de una carta.
+     */
+    public Mazo cargarMazoParcial() throws PersistenciaException {
+
+        Mazo mazo = leerMazo();
+
+        if (mazo.estaVacio()) {
+            throw new PersistenciaException(
+                    "El mazo del archivo no tiene cartas.");
+        }
+
+        if (mazo.getCantidadCartas() > 20) {
+            throw new PersistenciaException(
+                    "El mazo del archivo tiene más de 20 cartas.");
+        }
+
+        Map<String, Integer> copias = new HashMap<>();
+        for (Carta carta : mazo.getCartas()) {
+            int total = copias.getOrDefault(carta.getNombre(), 0) + 1;
+            if (total > 2) {
+                throw new PersistenciaException(
+                        "El mazo del archivo tiene más de 2 copias de "
+                                + carta.getNombre() + ".");
+            }
+            copias.put(carta.getNombre(), total);
+        }
+
+        return mazo;
+    }
+
+    // Lee el archivo y arma el mazo (la cima queda igual que al guardar)
+    private Mazo leerMazo() throws PersistenciaException {
+
         Mazo mazo = new Mazo();
+        List<Carta> cartasLeidas = new ArrayList<>();
         int numeroLinea = 1;
 
         try (RandomAccessFile archivo = new RandomAccessFile(nombre, "r")) {
@@ -83,7 +136,7 @@ public class GestorMazosArchivo {
                     String tipo = tokenizer.nextToken();
                     String nombreCarta = tokenizer.nextToken();
 
-                    mazo.agregarCarta(
+                    cartasLeidas.add(
                             FabricaCartas.crearCarta(tipo, nombreCarta));
                 }
 
@@ -99,16 +152,19 @@ public class GestorMazosArchivo {
         } catch (NoSuchElementException e) {
             throw new PersistenciaException(
                     "Línea " + numeroLinea + " con formato inválido.");
-        } catch (AccionNoPermitidaException e) {
+        } catch (RuntimeException e) {
             throw new PersistenciaException(
-                    "Línea " + numeroLinea + ": " + e.getMessage());
+                    "Línea " + numeroLinea + ": el archivo está dañado.");
         }
 
+        // Se guardó con la cima primero y agregarCarta apila en la cima:
+        // se agregan de la última a la primera para conservar el orden.
         try {
-            ValidacionMazo.validarMazo(mazo);
-        } catch (MazoInvalidoException e) {
-            throw new PersistenciaException(
-                    "El mazo guardado no es válido: " + e.getMessage());
+            for (int i = cartasLeidas.size() - 1; i >= 0; i--) {
+                mazo.agregarCarta(cartasLeidas.get(i));
+            }
+        } catch (AccionNoPermitidaException e) {
+            throw new PersistenciaException(e.getMessage());
         }
 
         return mazo;

@@ -1,7 +1,5 @@
 package pokemontcg;
 
-import java.io.File;
-import java.util.List;
 import java.util.Scanner;
 
 import javax.swing.SwingUtilities;
@@ -9,7 +7,6 @@ import javax.swing.SwingUtilities;
 import pokemontcg.controlador.ControladorJuego;
 import pokemontcg.modelo.combate.Jugador;
 import pokemontcg.modelo.datos.CatalogoMazos;
-import pokemontcg.modelo.persistencia.CarpetaPartidas;
 import pokemontcg.vista.VistaJuego;
 import pokemontcg.vista.consola.VistaConsola;
 import pokemontcg.vista.gui.VentanaInicio;
@@ -49,20 +46,33 @@ public class App {
 
     private static void iniciarModoConsola(Scanner scanner) {
 
-        System.out.println("\n1. Nueva partida");
-        System.out.println("2. Retomar partida guardada");
-        System.out.print("Selecciona una opción: ");
+        // El menú se repite hasta empezar una partida: un archivo
+        // inexistente o dañado solo muestra el aviso y vuelve aquí.
+        while (true) {
 
-        String modo = scanner.nextLine().trim();
+            System.out.println("\n1. Nueva partida");
+            System.out.println("2. Retomar partida guardada");
+            System.out.println("3. Salir");
+            System.out.print("Selecciona una opción: ");
 
-        if (modo.equals("2")) {
-            retomarPartidaConsola(scanner);
-            return;
-        }
+            String modo = scanner.nextLine().trim();
 
-        if (!modo.equals("1")) {
+            if (modo.equals("1")) {
+                break;
+            }
+
+            if (modo.equals("2")) {
+                if (retomarPartidaConsola()) {
+                    return;
+                }
+                continue;
+            }
+
+            if (modo.equals("3")) {
+                return;
+            }
+
             System.out.println("Opción no válida.");
-            return;
         }
 
         System.out.print("Nombre del jugador 1: ");
@@ -110,37 +120,9 @@ public class App {
         }
     }
 
-    // Lista las partidas de la carpeta automática (Partida 1, Partida 2, ...)
-    private static void retomarPartidaConsola(Scanner scanner) {
-
-        CarpetaPartidas carpeta = new CarpetaPartidas();
-        List<File> partidas = carpeta.listarPartidas();
-
-        if (partidas.isEmpty()) {
-            System.out.println("Todavía no hay partidas guardadas en: "
-                    + carpeta.getCarpeta().getAbsolutePath());
-            return;
-        }
-
-        System.out.println("\nPartidas guardadas:");
-        for (int i = 0; i < partidas.size(); i++) {
-            System.out.println((i + 1) + ". "
-                    + CarpetaPartidas.nombreVisible(partidas.get(i)));
-        }
-
-        System.out.print("Elige la partida que quieres retomar: ");
-
-        int indice;
-        try {
-            indice = Integer.parseInt(scanner.nextLine().trim()) - 1;
-        } catch (NumberFormatException e) {
-            indice = -1;
-        }
-
-        if (indice < 0 || indice >= partidas.size()) {
-            System.out.println("Selección no válida.");
-            return;
-        }
+    // Deja elegir una partida guardada y la juega. Devuelve false si no se
+    // pudo cargar (el controlador ya mostró el motivo).
+    private static boolean retomarPartidaConsola() {
 
         VistaJuego vista = new VistaConsola();
 
@@ -148,9 +130,12 @@ public class App {
         ControladorJuego controlador = new ControladorJuego(
                 vista, new Jugador("Jugador 1"), new Jugador("Jugador 2"));
 
-        if (controlador.cargarPartida(partidas.get(indice).getPath())) {
-            controlador.jugar();
+        if (!controlador.cargarPartidaDeLista()) {
+            return false;
         }
+
+        controlador.jugar();
+        return true;
     }
 
     private static String obtenerNombreMazo(String opcion) {
@@ -168,4 +153,4 @@ public class App {
                 return null;
         }
     }
-}
+}
