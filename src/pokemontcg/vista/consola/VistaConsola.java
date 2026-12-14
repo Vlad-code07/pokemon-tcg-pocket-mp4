@@ -1,5 +1,6 @@
 package pokemontcg.vista.consola;
 
+import java.io.File;
 import java.util.List;
 import java.util.Scanner;
 import pokemontcg.modelo.cartas.Ataque;
@@ -126,7 +127,7 @@ public class VistaConsola implements VistaJuego {
         System.out.println("5. Atacar");
         System.out.println("6. Evolucionar");
         System.out.println("7. Pasar turno");
-        System.out.println("8. Guardar partida");
+        System.out.println("8. Guardar / Cargar (partida o mazo)");
         System.out.println("==========================================");
         return leerEntero("Selecciona una opción (1-8): ");
     }
@@ -251,6 +252,49 @@ public class VistaConsola implements VistaJuego {
         return cantidad + " (" + p.getTipo() + ")";
     }
 
+    @Override
+    public int pedirOpcionArchivos() {
+        System.out.println("\n--- Guardar / Cargar ---");
+        System.out.println("1. Guardar partida");
+        System.out.println("2. Cargar partida");
+        System.out.println("3. Guardar mazo (el mazo del jugador actual)");
+        System.out.println("4. Cargar mazo (reemplaza el mazo del jugador actual)");
+        System.out.println("5. Volver");
+
+        int opcion = leerEntero("Selecciona una opción (1-5): ");
+
+        if (opcion >= 1 && opcion <= 4) {
+            return opcion;
+        }
+
+        if (opcion != 5) {
+            mostrarError("Opción no válida. Volviendo al menú.");
+        }
+        return 0;
+    }
+
+    @Override
+    public File elegirArchivo(String titulo, List<File> archivos) {
+        System.out.println("\n" + titulo + ":");
+
+        for (int i = 0; i < archivos.size(); i++) {
+            String nombre = archivos.get(i).getName().replaceFirst("\\.txt$", "");
+            System.out.println((i + 1) + ". " + nombre);
+        }
+        System.out.println("0. Cancelar");
+
+        int opcion = leerEntero("Elige un archivo: ");
+
+        if (opcion >= 1 && opcion <= archivos.size()) {
+            return archivos.get(opcion - 1);
+        }
+
+        if (opcion != 0) {
+            mostrarError("Selección no válida.");
+        }
+        return null;
+    }
+
     private int leerEntero(String prompt) {
         System.out.print(prompt);
         String linea = scanner.nextLine();
@@ -260,4 +304,4 @@ public class VistaConsola implements VistaJuego {
             return -1;
         }
     }
-}
+}
