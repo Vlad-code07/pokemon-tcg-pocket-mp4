@@ -260,4 +260,4 @@ public class VistaConsola implements VistaJuego {
             return -1;
         }
     }
-}
+}

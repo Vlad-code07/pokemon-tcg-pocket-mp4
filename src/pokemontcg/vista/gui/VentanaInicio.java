@@ -420,4 +420,4 @@ public class VentanaInicio extends JFrame {
     public Mazo getMazoJugador2() {
         return mazoJugador2;
     }
-}
+}

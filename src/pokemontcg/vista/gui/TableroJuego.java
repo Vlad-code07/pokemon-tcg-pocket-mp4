@@ -446,4 +446,4 @@ public class TableroJuego extends JFrame {
         txtLogEventos.append(mensaje + "\n");
         txtLogEventos.setCaretPosition(txtLogEventos.getDocument().getLength());
     }
-}
+}
