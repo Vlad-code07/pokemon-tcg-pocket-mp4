@@ -1,0 +1,21 @@
+MAZO,Mazo de ejemplo
+POKEMON,Pikachu
+POKEMON,Charmander
+POKEMON,Squirtle
+POKEMON,Jigglypuff
+POKEMON,Magikarp
+POKEMON,Snorlax
+POKEMON,Mewtwo ex
+POKEMON,Zapdos ex
+POKEMON,Moltres ex
+POKEMON,Articuno ex
+EVOLUCION,Raichu
+EVOLUCION,Charmeleon
+EVOLUCION,Charizard
+EVOLUCION,Wartortle
+EVOLUCION,Blastoise
+EVOLUCION,Wigglytuff
+EVOLUCION,Gyarados
+ENTRENADOR,Turbo Velocidad
+ENTRENADOR,Misty
+ENTRENADOR,Turbo Velocidad
