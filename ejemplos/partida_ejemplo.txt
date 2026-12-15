@@ -1,0 +1,26 @@
+PARTIDA
+TURNO,1
+JUGADOR,ACTUAL,Jugador de ejemplo
+PREMIO,0
+ENERGIA_ZONA,1
+SOPORTE_USADO,false
+ENERGIA_ADJUNTADA,false
+TURBO,false
+ACTIVO,Pikachu,60,1,0,0
+BANCO,Squirtle,60,1,0,0
+MANO,Turbo Velocidad
+MAZO,Charmander
+MAZO,Snorlax
+MAZO,Turbo Velocidad
+JUGADOR,RIVAL,Rival de ejemplo
+PREMIO,0
+ENERGIA_ZONA,1
+SOPORTE_USADO,false
+ENERGIA_ADJUNTADA,false
+TURBO,false
+ACTIVO,Charmander,60,1,0,0
+BANCO,Jigglypuff,70,1,0,0
+MANO,Misty
+MAZO,Pikachu
+MAZO,Magikarp
+MAZO,Turbo Velocidad
